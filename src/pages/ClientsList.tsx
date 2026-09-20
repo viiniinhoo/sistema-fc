@@ -130,7 +130,7 @@ export default function ClientsList() {
         />
       </div>
 
-      <div className="space-y-3 flex-1 overflow-y-auto pb-4">
+      <div className="space-y-3 flex-1 overflow-y-auto pb-28">
         {loading ? (
           <div className="text-center py-10 text-slate-400 dark:text-slate-500 font-bold animate-pulse uppercase text-xs">Carregando...</div>
         ) : filteredClients.length === 0 ? (
@@ -173,7 +173,7 @@ export default function ClientsList() {
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
-          <div className="relative bg-slate-50 dark:bg-[#030712] w-full max-w-md rounded-t-3xl sm:rounded-3xl border-t border-slate-900/15 dark:border-white/10 p-6 space-y-6 slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95">
+          <div className="relative bg-slate-50 dark:bg-[#030712] w-full max-w-md rounded-t-3xl sm:rounded-3xl border-t border-slate-900/15 dark:border-white/10 p-6 space-y-6 slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 max-h-[85vh] overflow-y-auto">
             
             <div className="flex justify-between items-center">
               <h3 className="text-xl font-black text-amber-500">

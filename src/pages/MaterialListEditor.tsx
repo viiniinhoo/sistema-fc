@@ -229,7 +229,7 @@ export default function MaterialListEditor() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#030712] text-slate-800 dark:text-slate-100 pb-10 touch-pan-y antialiased font-sans">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#030712] text-slate-800 dark:text-slate-100 pb-28 touch-pan-y antialiased font-sans">
       <div className="max-w-6xl mx-auto px-3 py-4 space-y-4">
 
         <button onClick={() => navigate('/listas')} className="text-emerald-500 font-bold uppercase text-xs flex items-center gap-1 mb-2">

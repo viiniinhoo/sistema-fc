@@ -244,7 +244,7 @@ export default function ProposalEditor() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#030712] text-slate-800 dark:text-slate-100 pb-10 touch-pan-y antialiased font-sans">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#030712] text-slate-800 dark:text-slate-100 pb-28 touch-pan-y antialiased font-sans">
       <div className="max-w-4xl mx-auto px-3 py-4 space-y-4">
         
         {/* Top Back Navigation */}

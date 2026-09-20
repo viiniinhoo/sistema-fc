@@ -114,7 +114,7 @@ export default function QdcPanelsList() {
       </div>
 
       {/* Cards List */}
-      <div className="space-y-3 flex-1 overflow-y-auto pb-6">
+      <div className="space-y-3 flex-1 overflow-y-auto pb-28">
         {loading ? (
           <div className="text-center py-12 text-slate-400 dark:text-slate-500 font-bold animate-pulse uppercase text-xs">
             Carregando quadros de luz...

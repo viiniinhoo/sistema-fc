@@ -218,7 +218,7 @@ export default function LegacyBudgetEditor() {
   const totalItemsValue = data.items.reduce((acc, curr) => acc + curr.total, 0);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#030712] text-slate-800 dark:text-slate-100 pb-10 touch-pan-y antialiased font-sans">
+    <div className="min-h-screen bg-slate-50 dark:bg-[#030712] text-slate-800 dark:text-slate-100 pb-28 touch-pan-y antialiased font-sans">
         <div className="max-w-6xl mx-auto px-3 py-4 space-y-4">
           {/* Editor View */}
           <section className="glass-panel p-4 rounded-xl border-l-2 border-l-blue-500">
