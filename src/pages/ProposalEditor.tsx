@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
-import type { CommercialProposalData, ProposalService, InvestmentItem } from '../types';
+import type { CommercialProposalData, InvestmentItem } from '../types';
 import { getProposalById, saveProposal } from '../services/proposalService';
 import { generateProposalPDF } from '../utils/proposalPdfGenerator';
 import { supabase } from '../lib/supabase';
