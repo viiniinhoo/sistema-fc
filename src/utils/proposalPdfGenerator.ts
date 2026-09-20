@@ -226,21 +226,37 @@ export async function generateProposalPDF(data: CommercialProposalData): Promise
 
   // ── 1. Resumo dos Serviços ───────────────────────────────────────────────
   if (data.services && data.services.length > 0) {
-    await checkPageBreak(20);
-    addSectionTitle('RESUMO DOS SERVIÇOS', '1');
-    for (const service of data.services) {
-      if (!service.description) continue;
-      await checkPageBreak(14);
-      doc.setFillColor(COLORS.gold[0], COLORS.gold[1], COLORS.gold[2]);
-      doc.circle(MARGINS.left + 2, currentY - 1, 1.2, 'F');
-      const lines = doc.splitTextToSize(service.description, contentW - 8);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      doc.setTextColor(COLORS.text[0], COLORS.text[1], COLORS.text[2]);
-      doc.text(lines, MARGINS.left + 6, currentY);
-      currentY += lines.length * 5 + 2;
+    const validServices = data.services.filter(s => Boolean(s.description?.trim()));
+    if (validServices.length > 0) {
+      await checkPageBreak(20);
+      addSectionTitle('RESUMO DOS SERVIÇOS', '1');
+
+      const textW = contentW - 8;
+      const lineHeight = 4.8;
+
+      for (let idx = 0; idx < validServices.length; idx++) {
+        const service = validServices[idx];
+        const descText = service.description.trim();
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        const lines = doc.splitTextToSize(descText, textW);
+        const itemH = lines.length * lineHeight + 3;
+
+        await checkPageBreak(itemH);
+
+        // Marcador Padrão LVC (Círculo Amarelo alinhado com a primeira linha)
+        doc.setFillColor(COLORS.gold[0], COLORS.gold[1], COLORS.gold[2]);
+        doc.circle(MARGINS.left + 2, currentY - 1.2, 1.2, 'F');
+
+        // Texto com alinhamento justificado e largura máxima definida
+        doc.setTextColor(COLORS.text[0], COLORS.text[1], COLORS.text[2]);
+        doc.text(lines, MARGINS.left + 6, currentY, { align: 'justify', maxWidth: textW });
+
+        currentY += lines.length * lineHeight + 4;
+      }
+      currentY += 2;
     }
-    currentY += 4;
   }
 
   // ── 2. Resumo de Investimento (Estilo Suave & Elegante) ───────────────────

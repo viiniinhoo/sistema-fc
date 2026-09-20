@@ -13,7 +13,9 @@ import {
   Building2,
   Package,
   Save,
-  ArrowLeft
+  ArrowLeft,
+  ArrowUp,
+  ArrowDown
 } from 'lucide-react';
 
 const CATEGORIES = ['Elétrica', 'Hidráulica', 'Infraestrutura', 'Acabamento', 'Geral'];
@@ -183,6 +185,18 @@ export default function MaterialListEditor() {
     setData({ ...data, items: data.items.filter(item => item.id !== itemId) });
   };
 
+  const moveItem = (index: number, direction: 'up' | 'down') => {
+    const newItems = [...data.items];
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= newItems.length) return;
+
+    const temp = newItems[index];
+    newItems[index] = newItems[targetIndex];
+    newItems[targetIndex] = temp;
+
+    setData(prev => ({ ...prev, items: newItems }));
+  };
+
   const updateItem = (itemId: string, field: keyof BudgetItem, value: string | number) => {
     setData({
       ...data, items: data.items.map(item => {
@@ -286,7 +300,31 @@ export default function MaterialListEditor() {
               <div key={item.id} className="glass-panel p-3 rounded-xl border border-slate-900/10 dark:border-white/5 bg-slate-100 dark:bg-slate-900/40">
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-[9px] font-black text-slate-600 uppercase">Material {idx + 1}</span>
-                  <button onClick={() => removeItem(item.id)} className="text-red-500/50 hover:text-red-500"><Trash2 size={14} /></button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => moveItem(idx, 'up')}
+                      disabled={idx === 0}
+                      className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white disabled:opacity-30 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+                      title="Mover para cima"
+                    >
+                      <ArrowUp size={14} />
+                    </button>
+                    <button
+                      onClick={() => moveItem(idx, 'down')}
+                      disabled={idx === data.items.length - 1}
+                      className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white disabled:opacity-30 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
+                      title="Mover para baixo"
+                    >
+                      <ArrowDown size={14} />
+                    </button>
+                    <button
+                      onClick={() => removeItem(item.id)}
+                      className="p-1 ml-1 text-red-500/50 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
+                      title="Excluir material"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
                 <input type="text" value={item.description} onChange={e => updateItem(item.id, 'description', e.target.value)} className="w-full bg-slate-200 dark:bg-black/40 rounded-lg p-2 text-sm mb-2" placeholder="Descrição do Material..." />
 

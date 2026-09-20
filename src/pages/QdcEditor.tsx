@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
-import { Reorder, useDragControls } from 'framer-motion';
 import type { QdcCircuit, QdcPanelData } from '../types';
 import { generateQdcPDF } from '../utils/qdcPdfGenerator';
 import { saveQdcPanel, getQdcPanelById } from '../services/qdcService';
@@ -15,7 +14,6 @@ import {
   RefreshCw,
   Building2,
   Save,
-  GripVertical,
   Zap,
   ListOrdered,
   ArrowUp,
@@ -65,25 +63,10 @@ function QdcCircuitItem({
   removeCircuit,
   updateCircuit
 }: QdcCircuitItemProps) {
-  const dragControls = useDragControls();
-
   return (
-    <Reorder.Item
-      key={circuit.id}
-      value={circuit}
-      dragControls={dragControls}
-      dragListener={false}
-      className="bg-white/90 dark:bg-[#1a2b4b]/90 backdrop-blur-md rounded-2xl p-3 border border-slate-900/10 dark:border-white/5 shadow-md transition-all select-none"
-    >
+    <div className="bg-white/90 dark:bg-[#1a2b4b]/90 backdrop-blur-md rounded-2xl p-3 border border-slate-900/10 dark:border-white/5 shadow-md select-none">
       <div className="flex items-center justify-between mb-2 pb-2 border-b border-slate-900/5 dark:border-white/5">
         <div className="flex items-center gap-2">
-          <div
-            onPointerDown={(e) => dragControls.start(e)}
-            className="p-1.5 rounded-lg hover:bg-slate-900/10 dark:hover:bg-white/10 text-amber-500 cursor-grab active:cursor-grabbing touch-none flex items-center justify-center bg-amber-500/10 border border-amber-500/20 active:scale-95 transition-transform"
-            title="Segure e arraste pelos 6 pontinhos"
-          >
-            <GripVertical size={18} />
-          </div>
           <span className="text-xs font-black text-amber-500 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-lg">
             Nº {circuit.identification || idx + 1}
           </span>
@@ -205,7 +188,7 @@ function QdcCircuitItem({
           </div>
         </div>
       </div>
-    </Reorder.Item>
+    </div>
   );
 }
 
@@ -534,25 +517,12 @@ export default function QdcEditor() {
             </button>
           </div>
 
-          <div className="p-2 rounded-xl bg-amber-500/5 border border-amber-500/15 text-[11px] text-amber-600 dark:text-amber-400 font-bold flex items-center gap-2">
-            <GripVertical size={16} className="shrink-0" />
-            <span>
-              💡 <strong>Arraste o ícone de aderência</strong> para reordenar os disjuntores no quadro!
-            </span>
-          </div>
-
-          {/* Framer Motion Reorder Group */}
           {panel.circuits.length === 0 ? (
             <div className="text-center py-6 border border-dashed border-slate-300 dark:border-slate-800 rounded-2xl p-4 bg-slate-100/50 dark:bg-slate-900/40 text-slate-500 dark:text-slate-400 text-xs font-semibold">
               Nenhum circuito cadastrado ainda. Clique no botão abaixo para adicionar o primeiro circuito.
             </div>
           ) : (
-            <Reorder.Group
-              axis="y"
-              values={panel.circuits}
-              onReorder={handleReorder}
-              className="space-y-2.5"
-            >
+            <div className="space-y-2.5">
               {panel.circuits.map((circuit, idx) => (
                 <QdcCircuitItem
                   key={circuit.id}
@@ -564,7 +534,7 @@ export default function QdcEditor() {
                   updateCircuit={updateCircuit}
                 />
               ))}
-            </Reorder.Group>
+            </div>
           )}
 
           {/* Add Circuit Button */}
