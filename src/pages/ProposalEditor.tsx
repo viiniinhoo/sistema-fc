@@ -1,16 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { v4 as uuidv4 } from 'uuid';
-import { Save, Download, Loader2, Plus, Trash2 } from 'lucide-react';
+import { Save, Download, Loader2, Plus, Trash2, HardHat, CheckCircle2, ChevronRight } from 'lucide-react';
 import type { CommercialProposalData, InvestmentItem } from '../types';
 import { getProposalById, saveProposal } from '../services/proposalService';
 import { generateProposalPDF } from '../utils/proposalPdfGenerator';
 import { getCompanySettings } from '../lib/company';
+import { supabase } from '../lib/supabase';
+import { findJobByProposal, saveJob } from '../services/jobsService';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/UIContext';
 import { formatBRL } from '../lib/format';
 import { ClientPicker } from '../components/ClientPicker';
-import { ActionBar, AddRowButton, Button, EditorLoading, Field, Page, RowButton, Section, TopBar } from '../components/ui';
+import { ActionBar, AddRowButton, Badge, Button, EditorLoading, Field, Page, RowButton, Section, TopBar, useConfirm } from '../components/ui';
 import { inputClass, textareaClass, inputCardClass, textareaCardClass } from '../components/ui/styles';
 
 const INVESTMENT_CATEGORIES = ['Mão de Obra', 'Materiais', 'Equipamentos', 'Projetos', 'Geral'];
@@ -18,7 +20,10 @@ const INVESTMENT_CATEGORIES = ['Mão de Obra', 'Materiais', 'Equipamentos', 'Pro
 export default function ProposalEditor() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { user, displayName } = useAuth();
+  const { user, displayName, can } = useAuth();
+  const [confirm, confirmElement] = useConfirm();
+  const [jobId, setJobId] = useState<string | null>(null);
+  const [approving, setApproving] = useState(false);
   const showToast = useToast();
 
   const [data, setData] = useState<CommercialProposalData>({
@@ -73,6 +78,54 @@ export default function ProposalEditor() {
       }
     })();
   }, [id, showToast]);
+
+  // Esta proposta já virou obra?
+  useEffect(() => {
+    if (!data.id) return;
+    findJobByProposal(data.id).then(setJobId).catch(() => setJobId(null));
+  }, [data.id]);
+
+  // Aprovar: salva a proposta, marca "Aprovado" e cria a obra com cliente, endereço e valor
+  const handleApprove = async () => {
+    if (!data.name.trim()) return showToast('Escreva o título da proposta antes.', 'info');
+    if (!navigator.onLine) return showToast('Precisa de internet para criar a obra.', 'info');
+    const total = (data.investments || []).reduce((s, i) => s + Number(i.amount || 0), 0);
+    const ok = await confirm({
+      title: 'Aprovar e virar obra?',
+      text: `A proposta fica como aprovada e é criada a obra "${data.name.trim()}" com o cliente, o endereço e o valor de ${formatBRL(total)}.`,
+      confirmLabel: 'Aprovar e criar obra',
+      danger: false,
+    });
+    if (!ok) return;
+    setApproving(true);
+    try {
+      const saved = await saveProposal(data, user?.id, displayName || user?.email || 'Usuário');
+      const proposalId = saved.id || data.id;
+      if (!proposalId) throw new Error('Não foi possível salvar a proposta.');
+      await supabase.from('commercial_proposals').update({ status: 'Aprovado' }).eq('id', proposalId);
+      const existing = await findJobByProposal(proposalId);
+      const newJobId =
+        existing ||
+        (await saveJob({
+          title: data.name.trim(),
+          client_id: data.clientId || null,
+          proposal_id: proposalId,
+          address: data.workAddress?.trim() || null,
+          status: 'a_iniciar',
+          contract_value: total,
+          company_pct: null,
+          start_date: null,
+          end_date: null,
+          notes: null,
+        }));
+      showToast('Proposta aprovada. Obra criada.', 'success');
+      navigate(`/obra/${newJobId}`);
+    } catch (err) {
+      showToast((err as Error).message || 'Não foi possível criar a obra.', 'error');
+    } finally {
+      setApproving(false);
+    }
+  };
 
   const handleSave = async () => {
     if (!data.name.trim()) return showToast('Escreva o título da proposta antes de salvar.', 'info');
@@ -305,6 +358,24 @@ export default function ProposalEditor() {
             className={textareaClass}
           />
         </Section>
+
+        {data.id && (jobId || can('obras_editar')) && (
+          <Section
+            title="Obra"
+            subtitle={jobId ? 'Esta proposta já virou obra.' : 'Quando o cliente fechar, transforme em obra para marcar dias, gastos e recebimentos.'}
+            right={data.status === 'Aprovado' ? <Badge tone="income">Aprovada</Badge> : undefined}
+          >
+            {jobId ? (
+              <Button variant="outline" onClick={() => navigate(`/obra/${jobId}`)}>
+                <HardHat size={20} /> Abrir a obra <ChevronRight size={18} className="ml-auto" />
+              </Button>
+            ) : (
+              <Button variant="gold" onClick={handleApprove} disabled={approving}>
+                {approving ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />} Aprovar e virar obra
+              </Button>
+            )}
+          </Section>
+        )}
       </Page>
 
       <ActionBar>
@@ -315,6 +386,7 @@ export default function ProposalEditor() {
           {saving ? <Loader2 size={20} className="animate-spin" /> : <Save size={20} />} {data.id ? 'Salvar' : 'Salvar proposta'}
         </Button>
       </ActionBar>
+      {confirmElement}
     </>
   );
 }

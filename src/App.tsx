@@ -18,6 +18,9 @@ import SettingsCompany from './pages/settings/SettingsCompany';
 import SettingsMembers from './pages/settings/SettingsMembers';
 import SettingsMember from './pages/settings/SettingsMember';
 import SettingsProfit from './pages/settings/SettingsProfit';
+import JobsList from './pages/jobs/JobsList';
+import JobForm from './pages/jobs/JobForm';
+import JobDetail from './pages/jobs/JobDetail';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
@@ -65,6 +68,10 @@ const AppRoutes = () => {
         <Route path="proposta/nova" element={<ProposalEditor />} />
         <Route path="proposta/:id" element={<ProposalEditor />} />
         <Route path="clientes" element={<ClientsList />} />
+        <Route path="obras" element={<JobsList />} />
+        <Route path="obra/nova" element={<JobForm />} />
+        <Route path="obra/:id" element={<JobDetail />} />
+        <Route path="obra/:id/editar" element={<JobForm />} />
         <Route path="perfil" element={<SettingsProfile />} />
         <Route path="configuracoes" element={<OwnerRoute><SettingsHome /></OwnerRoute>} />
         <Route path="configuracoes/empresa" element={<OwnerRoute><SettingsCompany /></OwnerRoute>} />

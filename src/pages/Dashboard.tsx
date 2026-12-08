@@ -4,6 +4,7 @@ import { Briefcase, FileText, Package, Zap, Users, ChevronRight } from 'lucide-r
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { firstName, formatBRL, formatRelativeDate } from '../lib/format';
+import { ActiveJobs } from './jobs/ActiveJobs';
 import { Card, EmptyState, IconTile, ListSkeleton, MyAvatar, Page, SectionLink, SectionTitle, TopBar, type Tone } from '../components/ui';
 
 interface ActivityItem {
@@ -99,6 +100,8 @@ export default function Dashboard() {
               </h2>
               <p className="relative text-sm text-hero-muted mt-1">LVC Elétrica · o que vamos fazer hoje?</p>
             </div>
+
+            <ActiveJobs />
 
             {/* Criar rápido */}
             <div className="mt-5">

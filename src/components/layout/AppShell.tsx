@@ -19,6 +19,7 @@ import {
   SunMoon,
   Settings,
   ChevronRight,
+  HardHat,
 } from 'lucide-react';
 import { useUI } from '../../contexts/UIContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -40,8 +41,10 @@ const NAV: NavEntry[] = [
   },
   { to: '/clientes', label: 'Clientes', icon: Users },
 ];
+const JOBS_NAV: NavEntry = { to: '/obras', label: 'Obras', icon: HardHat, match: ['/obras', '/obra/'] };
 
 // O que o "+" cria
+const CREATE_JOB = { to: '/obra/nova', label: 'Obra', hint: 'Para marcar dias, gastos e recebimentos', icon: HardHat, tone: 'bg-gold text-[#1a2b4b]' };
 const CREATE = [
   { to: '/proposta/nova', label: 'Proposta comercial', hint: 'Serviços, valores e condições', icon: Briefcase, tone: 'bg-gold-soft text-gold-ink' },
   { to: '/orcamento/novo', label: 'Orçamento', hint: 'Itens com quantidade e preço', icon: FileText, tone: 'bg-primary-soft text-accent' },
@@ -52,7 +55,13 @@ const CREATE = [
 
 export default function AppShell() {
   const { isBottomNavVisible, showToast } = useUI();
-  const { signOut, displayName, profile, isOwner } = useAuth();
+  const { signOut, displayName, profile, isOwner, can } = useAuth();
+  const showJobs = can('obras_ver');
+  const [home, docs, clients] = NAV;
+  // Celular: Início · Obras · Criar · Documentos · Mais (sem acesso a obras: Clientes no lugar)
+  const bottom = showJobs ? [home, JOBS_NAV, docs] : [home, docs, clients];
+  const rail = showJobs ? [home, JOBS_NAV, docs, clients] : NAV;
+  const createItems = can('obras_editar') ? [CREATE_JOB, ...CREATE] : CREATE;
   const { choice, setChoice } = useTheme();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -85,7 +94,7 @@ export default function AppShell() {
 
   const isActive = (item: NavEntry) =>
     item.to === '/' ? pathname === '/' : (item.match || [item.to]).some(m => pathname.startsWith(m));
-  const moreActive = pathname.startsWith('/perfil');
+  const moreActive = pathname.startsWith('/perfil') || (showJobs && pathname.startsWith('/clientes'));
   const settingsActive = pathname.startsWith('/configuracoes');
 
   const go = (to: string) => {
@@ -116,7 +125,7 @@ export default function AppShell() {
       {/* Tablet e maior: menu lateral */}
       <aside className="hidden md:flex fixed inset-y-0 left-0 z-40 w-[88px] flex-col items-center gap-1 py-4 bg-hero text-white">
         <img src="/logo-app.png" alt="LVC Elétrica" className="w-11 h-11 rounded-xl mb-3" />
-        {NAV.map(item => (
+        {rail.map(item => (
           <RailItem key={item.to} item={item} active={isActive(item)} />
         ))}
         <button
@@ -154,8 +163,8 @@ export default function AppShell() {
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         >
           <div className="h-16 flex items-center justify-around px-1">
-            <TabItem item={NAV[0]} active={isActive(NAV[0])} />
-            <TabItem item={NAV[1]} active={isActive(NAV[1])} />
+            <TabItem item={bottom[0]} active={isActive(bottom[0])} />
+            <TabItem item={bottom[1]} active={isActive(bottom[1])} />
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
@@ -166,7 +175,7 @@ export default function AppShell() {
               </span>
               <span className="text-xs font-semibold text-accent">Criar</span>
             </button>
-            <TabItem item={NAV[2]} active={isActive(NAV[2])} />
+            <TabItem item={bottom[2]} active={isActive(bottom[2])} />
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
@@ -182,7 +191,7 @@ export default function AppShell() {
       {/* "+": o que criar */}
       <Sheet open={createOpen} onClose={() => setCreateOpen(false)} title="O que você quer criar?">
         <div className="space-y-2 pb-2">
-          {CREATE.map(c => (
+          {createItems.map(c => (
             <button
               key={c.to}
               type="button"
@@ -217,6 +226,23 @@ export default function AppShell() {
               </span>
             </span>
           </button>
+
+          {showJobs && (
+            <button
+              type="button"
+              onClick={() => go('/clientes')}
+              className="w-full flex items-center gap-3 p-3 rounded-2xl bg-surface-2 active:scale-[0.98] text-left"
+            >
+              <span className="w-12 h-12 rounded-2xl bg-primary-soft text-accent flex items-center justify-center shrink-0">
+                <Users size={24} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-semibold text-ink">Clientes</span>
+                <span className="block text-sm text-muted truncate">Cadastro, WhatsApp e documentos</span>
+              </span>
+              <ChevronRight size={22} className="text-muted shrink-0" />
+            </button>
+          )}
 
           {isOwner && (
             <button
