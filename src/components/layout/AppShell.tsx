@@ -17,6 +17,8 @@ import {
   Sun,
   Moon,
   SunMoon,
+  Settings,
+  ChevronRight,
 } from 'lucide-react';
 import { useUI } from '../../contexts/UIContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -50,7 +52,7 @@ const CREATE = [
 
 export default function AppShell() {
   const { isBottomNavVisible, showToast } = useUI();
-  const { signOut, displayName, profile } = useAuth();
+  const { signOut, displayName, profile, isOwner } = useAuth();
   const { choice, setChoice } = useTheme();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -84,6 +86,7 @@ export default function AppShell() {
   const isActive = (item: NavEntry) =>
     item.to === '/' ? pathname === '/' : (item.match || [item.to]).some(m => pathname.startsWith(m));
   const moreActive = pathname.startsWith('/perfil');
+  const settingsActive = pathname.startsWith('/configuracoes');
 
   const go = (to: string) => {
     setCreateOpen(false);
@@ -125,6 +128,9 @@ export default function AppShell() {
           <span className="text-xs font-semibold">Criar</span>
         </button>
         <div className="mt-auto flex flex-col items-center gap-1">
+          {isOwner && (
+            <RailItem item={{ to: '/configuracoes', label: 'Ajustes', icon: Settings }} active={settingsActive} />
+          )}
           <RailItem item={{ to: '/perfil', label: 'Perfil', icon: UserRound }} active={moreActive} />
           <button
             type="button"
@@ -164,7 +170,7 @@ export default function AppShell() {
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
-              className={cx('flex flex-col items-center justify-center gap-0.5 w-[72px] h-14', moreActive || moreOpen ? 'text-accent' : 'text-muted')}
+              className={cx('flex flex-col items-center justify-center gap-0.5 w-[72px] h-14', moreActive || settingsActive || moreOpen ? 'text-accent' : 'text-muted')}
             >
               <LayoutGrid size={22} />
               <span className="text-xs font-medium">Mais</span>
@@ -211,6 +217,23 @@ export default function AppShell() {
               </span>
             </span>
           </button>
+
+          {isOwner && (
+            <button
+              type="button"
+              onClick={() => go('/configuracoes')}
+              className="w-full flex items-center gap-3 p-3 rounded-2xl bg-surface-2 active:scale-[0.98] text-left"
+            >
+              <span className="w-12 h-12 rounded-2xl bg-gold-soft text-gold-ink flex items-center justify-center shrink-0">
+                <Settings size={24} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-semibold text-ink">Configurações</span>
+                <span className="block text-sm text-muted truncate">Empresa, membros e regras do lucro</span>
+              </span>
+              <ChevronRight size={22} className="text-muted shrink-0" />
+            </button>
+          )}
 
           <div>
             <p className="text-sm font-medium text-muted mb-1.5 ml-1">Aparência</p>

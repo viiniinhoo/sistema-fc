@@ -5,6 +5,7 @@ import { Save, Download, Loader2, Plus, Trash2 } from 'lucide-react';
 import type { CommercialProposalData, InvestmentItem } from '../types';
 import { getProposalById, saveProposal } from '../services/proposalService';
 import { generateProposalPDF } from '../utils/proposalPdfGenerator';
+import { getCompanySettings } from '../lib/company';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/UIContext';
 import { formatBRL } from '../lib/format';
@@ -39,6 +40,15 @@ export default function ProposalEditor() {
   const [loading, setLoading] = useState(!!id);
   const [saving, setSaving] = useState(false);
   const [generatingPdf, setGeneratingPdf] = useState(false);
+
+  // Proposta nova: validade padrão vem de Configurações → Empresa
+  useEffect(() => {
+    if (id) return;
+    getCompanySettings().then(c => {
+      const v = c?.pdf_validity_days?.trim();
+      if (v) setData(prev => (prev.validityDays === '15' ? { ...prev, validityDays: v } : prev));
+    });
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;

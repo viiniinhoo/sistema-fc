@@ -13,6 +13,11 @@ import LegacyBudgetEditor from './pages/LegacyBudgetEditor';
 import MaterialListEditor from './pages/MaterialListEditor';
 import QdcEditor from './pages/QdcEditor';
 import ProposalEditor from './pages/ProposalEditor';
+import SettingsHome from './pages/settings/SettingsHome';
+import SettingsCompany from './pages/settings/SettingsCompany';
+import SettingsMembers from './pages/settings/SettingsMembers';
+import SettingsMember from './pages/settings/SettingsMember';
+import SettingsProfit from './pages/settings/SettingsProfit';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
@@ -26,6 +31,14 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     );
   }
   if (!user) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+};
+
+// Telas só do dono: quem não é dono volta para o Início
+const OwnerRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isOwner, profile } = useAuth();
+  if (!profile) return null; // perfil ainda carregando
+  if (!isOwner) return <Navigate to="/" replace />;
   return <>{children}</>;
 };
 
@@ -53,6 +66,11 @@ const AppRoutes = () => {
         <Route path="proposta/:id" element={<ProposalEditor />} />
         <Route path="clientes" element={<ClientsList />} />
         <Route path="perfil" element={<SettingsProfile />} />
+        <Route path="configuracoes" element={<OwnerRoute><SettingsHome /></OwnerRoute>} />
+        <Route path="configuracoes/empresa" element={<OwnerRoute><SettingsCompany /></OwnerRoute>} />
+        <Route path="configuracoes/membros" element={<OwnerRoute><SettingsMembers /></OwnerRoute>} />
+        <Route path="configuracoes/membros/:id" element={<OwnerRoute><SettingsMember /></OwnerRoute>} />
+        <Route path="configuracoes/lucro" element={<OwnerRoute><SettingsProfit /></OwnerRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
