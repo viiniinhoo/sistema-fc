@@ -21,6 +21,8 @@ import SettingsProfit from './pages/settings/SettingsProfit';
 import JobsList from './pages/jobs/JobsList';
 import JobForm from './pages/jobs/JobForm';
 import JobDetail from './pages/jobs/JobDetail';
+import Finance from './pages/finance/Finance';
+import MyEarnings from './pages/finance/MyEarnings';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
@@ -42,6 +44,14 @@ const OwnerRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isOwner, profile } = useAuth();
   if (!profile) return null; // perfil ainda carregando
   if (!isOwner) return <Navigate to="/" replace />;
+  return <>{children}</>;
+};
+
+// Financeiro: só quem tem a permissão "Ver o financeiro"; os outros vão para "Meus ganhos"
+const FinanceRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { can, profile } = useAuth();
+  if (!profile) return null;
+  if (!can('financeiro')) return <Navigate to="/meus-ganhos" replace />;
   return <>{children}</>;
 };
 
@@ -72,6 +82,8 @@ const AppRoutes = () => {
         <Route path="obra/nova" element={<JobForm />} />
         <Route path="obra/:id" element={<JobDetail />} />
         <Route path="obra/:id/editar" element={<JobForm />} />
+        <Route path="financeiro" element={<FinanceRoute><Finance /></FinanceRoute>} />
+        <Route path="meus-ganhos" element={<MyEarnings />} />
         <Route path="perfil" element={<SettingsProfile />} />
         <Route path="configuracoes" element={<OwnerRoute><SettingsHome /></OwnerRoute>} />
         <Route path="configuracoes/empresa" element={<OwnerRoute><SettingsCompany /></OwnerRoute>} />

@@ -20,6 +20,8 @@ import {
   Settings,
   ChevronRight,
   HardHat,
+  BarChart3,
+  Wallet,
 } from 'lucide-react';
 import { useUI } from '../../contexts/UIContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -96,6 +98,8 @@ export default function AppShell() {
     item.to === '/' ? pathname === '/' : (item.match || [item.to]).some(m => pathname.startsWith(m));
   const moreActive = pathname.startsWith('/perfil') || (showJobs && pathname.startsWith('/clientes'));
   const settingsActive = pathname.startsWith('/configuracoes');
+  const financeActive = pathname.startsWith('/financeiro') || pathname.startsWith('/meus-ganhos');
+  const canFinance = can('financeiro');
 
   const go = (to: string) => {
     setCreateOpen(false);
@@ -137,6 +141,12 @@ export default function AppShell() {
           <span className="text-xs font-semibold">Criar</span>
         </button>
         <div className="mt-auto flex flex-col items-center gap-1">
+          {showJobs && (
+            <RailItem
+              item={canFinance ? { to: '/financeiro', label: 'Finanças', icon: BarChart3 } : { to: '/meus-ganhos', label: 'Ganhos', icon: Wallet }}
+              active={financeActive}
+            />
+          )}
           {isOwner && (
             <RailItem item={{ to: '/configuracoes', label: 'Ajustes', icon: Settings }} active={settingsActive} />
           )}
@@ -179,7 +189,7 @@ export default function AppShell() {
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
-              className={cx('flex flex-col items-center justify-center gap-0.5 w-[72px] h-14', moreActive || settingsActive || moreOpen ? 'text-accent' : 'text-muted')}
+              className={cx('flex flex-col items-center justify-center gap-0.5 w-[72px] h-14', moreActive || settingsActive || financeActive || moreOpen ? 'text-accent' : 'text-muted')}
             >
               <LayoutGrid size={22} />
               <span className="text-xs font-medium">Mais</span>
@@ -227,39 +237,20 @@ export default function AppShell() {
             </span>
           </button>
 
-          {showJobs && (
-            <button
-              type="button"
-              onClick={() => go('/clientes')}
-              className="w-full flex items-center gap-3 p-3 rounded-2xl bg-surface-2 active:scale-[0.98] text-left"
-            >
-              <span className="w-12 h-12 rounded-2xl bg-primary-soft text-accent flex items-center justify-center shrink-0">
-                <Users size={24} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold text-ink">Clientes</span>
-                <span className="block text-sm text-muted truncate">Cadastro, WhatsApp e documentos</span>
-              </span>
-              <ChevronRight size={22} className="text-muted shrink-0" />
-            </button>
-          )}
-
-          {isOwner && (
-            <button
-              type="button"
-              onClick={() => go('/configuracoes')}
-              className="w-full flex items-center gap-3 p-3 rounded-2xl bg-surface-2 active:scale-[0.98] text-left"
-            >
-              <span className="w-12 h-12 rounded-2xl bg-gold-soft text-gold-ink flex items-center justify-center shrink-0">
-                <Settings size={24} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold text-ink">Configurações</span>
-                <span className="block text-sm text-muted truncate">Empresa, membros e regras do lucro</span>
-              </span>
-              <ChevronRight size={22} className="text-muted shrink-0" />
-            </button>
-          )}
+          <div className="space-y-2">
+            {canFinance && (
+              <MoreRow icon={BarChart3} tone="bg-income-soft text-income" title="Financeiro" hint="Caixa, a receber, a pagar e gráficos" onClick={() => go('/financeiro')} />
+            )}
+            {showJobs && (
+              <MoreRow icon={Wallet} tone="bg-gold-soft text-gold-ink" title="Meus ganhos" hint="Sua parte em cada obra" onClick={() => go('/meus-ganhos')} />
+            )}
+            {showJobs && (
+              <MoreRow icon={Users} tone="bg-primary-soft text-accent" title="Clientes" hint="Cadastro, WhatsApp e documentos" onClick={() => go('/clientes')} />
+            )}
+            {isOwner && (
+              <MoreRow icon={Settings} tone="bg-surface-2 text-ink" title="Configurações" hint="Empresa, membros e regras do lucro" onClick={() => go('/configuracoes')} />
+            )}
+          </div>
 
           <div>
             <p className="text-sm font-medium text-muted mb-1.5 ml-1">Aparência</p>
@@ -317,5 +308,32 @@ function RailItem({ item, active }: { item: NavEntry; active: boolean }) {
       <Icon size={22} strokeWidth={active ? 2.4 : 2} />
       <span className="text-xs font-medium leading-tight text-center">{item.label}</span>
     </Link>
+  );
+}
+
+function MoreRow({
+  icon: Icon,
+  tone,
+  title,
+  hint,
+  onClick,
+}: {
+  icon: React.ElementType;
+  tone: string;
+  title: string;
+  hint: string;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" onClick={onClick} className="w-full flex items-center gap-3 p-3 rounded-2xl bg-surface-2 active:scale-[0.98] text-left">
+      <span className={cx('w-11 h-11 rounded-xl flex items-center justify-center shrink-0', tone)}>
+        <Icon size={22} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-semibold text-ink">{title}</span>
+        <span className="block text-sm text-muted truncate">{hint}</span>
+      </span>
+      <ChevronRight size={22} className="text-muted shrink-0" />
+    </button>
   );
 }

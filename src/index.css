@@ -28,6 +28,9 @@
   --c-gold: #fab022;
   --c-gold-ink: #8a5a00;
   --c-gold-soft: #fff5dd;
+  /* Gráficos (validados: dataviz validate_palette, claro) */
+  --c-chart-1: #009ee3;
+  --c-chart-2: #e2601e;
   --c-income: #047857;
   --c-income-soft: #e2f6ee;
   --c-expense: #dc2626;
@@ -56,6 +59,9 @@
   --c-gold: #fab022;
   --c-gold-ink: #fbc458;
   --c-gold-soft: #2e2410;
+  /* Gráficos (validados no escuro, sobre #121c30) */
+  --c-chart-1: #009ee3;
+  --c-chart-2: #e76624;
   --c-income: #34d399;
   --c-income-soft: #0f2e24;
   --c-expense: #f87171;
@@ -84,6 +90,8 @@
   --color-gold: var(--c-gold);
   --color-gold-ink: var(--c-gold-ink);
   --color-gold-soft: var(--c-gold-soft);
+  --color-chart-1: var(--c-chart-1);
+  --color-chart-2: var(--c-chart-2);
   --color-income: var(--c-income);
   --color-income-soft: var(--c-income-soft);
   --color-expense: var(--c-expense);

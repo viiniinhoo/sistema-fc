@@ -59,7 +59,9 @@ export function ActiveJobs() {
                   )}
                 </span>
               </span>
-              <Badge tone={st.tone}>{st.label}</Badge>
+              <span className="hidden sm:block shrink-0">
+                <Badge tone={st.tone}>{st.label}</Badge>
+              </span>
               <ChevronRight size={20} className="text-muted shrink-0" />
             </Card>
           );

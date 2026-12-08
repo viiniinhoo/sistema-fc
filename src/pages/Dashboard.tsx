@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { firstName, formatBRL, formatRelativeDate } from '../lib/format';
 import { ActiveJobs } from './jobs/ActiveJobs';
+import { HomeFinance } from './finance/HomeFinance';
 import { Card, EmptyState, IconTile, ListSkeleton, MyAvatar, Page, SectionLink, SectionTitle, TopBar, type Tone } from '../components/ui';
 
 interface ActivityItem {
@@ -102,6 +103,7 @@ export default function Dashboard() {
             </div>
 
             <ActiveJobs />
+            <HomeFinance />
 
             {/* Criar rápido */}
             <div className="mt-5">
