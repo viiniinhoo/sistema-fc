@@ -3,7 +3,7 @@ import { Check, ChevronLeft, ChevronRight, CalendarCheck } from 'lucide-react';
 import type { Profile } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/UIContext';
 import { setDayAttendance, todayISO, isoToBR, type Attendance, type Expense } from '../../services/jobsService';
-import { dayMessage } from '../../lib/whatsappMessages';
+import { dayMessage, daysHistoryMessage } from '../../lib/whatsappMessages';
 import { useWhatsAppShare, WhatsAppButton } from '../../components/WhatsAppShare';
 import { Avatar, Button, Card, EmptyState, SectionTitle, Sheet } from '../../components/ui';
 import { cx } from '../../components/ui/styles';
@@ -163,6 +163,15 @@ export function JobDays({
               </div>
             ))}
           </Card>
+        )}
+        {perPerson.length > 0 && (
+          <div className="mt-3">
+            <WhatsAppButton
+              size="md"
+              label="Enviar histórico de dias"
+              onClick={() => share(daysHistoryMessage({ title: jobTitle, days: [...byDate.entries()].map(([date, ids]) => ({ date, people: ids.map(nameOf) })) }))}
+            />
+          </div>
         )}
       </div>
 

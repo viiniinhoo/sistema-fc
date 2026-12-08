@@ -83,7 +83,8 @@ export function receiptMessage(o: {
   ];
   if (o.contract > 0) {
     lines.push(`Total recebido: ${formatBRL(o.totalReceived)} de ${formatBRL(o.contract)}`);
-    lines.push(`Falta: ${formatBRL(Math.max(0, o.contract - o.totalReceived))}`);
+    const left = Math.max(0, Math.round((o.contract - o.totalReceived) * 100) / 100);
+    lines.push(left > 0 ? `Falta: ${formatBRL(left)}` : '🎉 Obra quitada!');
   } else {
     lines.push(`Total recebido: ${formatBRL(o.totalReceived)}`);
   }
@@ -131,5 +132,102 @@ export function divisionMessage(o: { title: string; pct: number; split: SplitRes
   } else if (split.noDays) {
     lines.push('', 'Nenhum dia marcado ainda.');
   }
+  return lines.join('\n');
+}
+
+/* ---------- Históricos completos (um botão em cada aba) ---------- */
+
+const shortDay = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '');
+};
+const byDateAsc = <T>(xs: T[], key: (x: T) => string) => [...xs].sort((a, b) => key(a).localeCompare(key(b)));
+const fn = (n: string) => firstName(n) || n;
+
+/* 6. Histórico de dias */
+export function daysHistoryMessage(o: { title: string; days: { date: string; people: string[] }[] }) {
+  const days = byDateAsc(o.days, d => d.date).filter(d => d.people.length);
+  const personDays = days.reduce((s, d) => s + d.people.length, 0);
+  const lines = [`📆 *${jobLabel(o.title)} – Dias trabalhados*`];
+  if (!days.length) return [...lines, 'Nenhum dia marcado ainda.'].join('\n');
+  lines.push(`${days.length} ${days.length === 1 ? 'dia' : 'dias'} de obra · ${personDays} ${personDays === 1 ? 'diária' : 'diárias'}`, '');
+  days.forEach(d => lines.push(`${ddmm(d.date)} (${shortDay(d.date)}) – ${names(d.people)}`));
+  const count = new Map<string, number>();
+  days.forEach(d => d.people.forEach(n => count.set(fn(n), (count.get(fn(n)) || 0) + 1)));
+  lines.push('', `👷 Por pessoa: ${[...count.entries()].sort((a, b) => b[1] - a[1]).map(([n, c]) => `${n} ${c}`).join(' · ')}`);
+  return lines.join('\n');
+}
+
+/* 7. Histórico de gastos */
+export function expensesHistoryMessage(o: {
+  title: string;
+  date: string;
+  expenses: { date: string; description: string; category: string | null; amount: number; paidBy: string | null }[];
+}) {
+  const lines = [`🧾 *${jobLabel(o.title)} – Gastos até ${ddmm(o.date)}*`];
+  if (!o.expenses.length) return [...lines, 'Nenhum gasto lançado.'].join('\n');
+  lines.push('');
+  byDateAsc(o.expenses, e => e.date).forEach(e =>
+    lines.push(`${ddmm(e.date)} – ${e.description || e.category || 'Gasto'} – ${formatBRL(e.amount)}${e.paidBy ? ` (pago por ${fn(e.paidBy)})` : ''}`)
+  );
+  const cat = new Map<string, number>();
+  o.expenses.forEach(e => cat.set(e.category || 'Sem categoria', (cat.get(e.category || 'Sem categoria') || 0) + e.amount));
+  if (cat.size > 1) {
+    lines.push('', 'Por categoria:');
+    [...cat.entries()].sort((a, b) => b[1] - a[1]).forEach(([k, v]) => lines.push(`• ${k}: ${formatBRL(v)}`));
+  }
+  const reimb = new Map<string, number>();
+  o.expenses.forEach(e => e.paidBy && reimb.set(fn(e.paidBy), (reimb.get(fn(e.paidBy)) || 0) + e.amount));
+  if (reimb.size) lines.push('', `↩️ Pago do próprio bolso: ${[...reimb.entries()].map(([n, v]) => `${n} ${formatBRL(v)}`).join(' · ')}`);
+  lines.push('', `*Total de gastos: ${formatBRL(o.expenses.reduce((s, e) => s + e.amount, 0))}*`);
+  return lines.join('\n');
+}
+
+/* 8. Histórico de recebimentos */
+export function receiptsHistoryMessage(o: {
+  title: string;
+  date: string;
+  contract: number;
+  receipts: { date: string; amount: number; method: string | null; notes: string | null }[];
+}) {
+  const lines = [`💵 *${jobLabel(o.title)} – Recebimentos até ${ddmm(o.date)}*`];
+  const total = Math.round(o.receipts.reduce((s, r) => s + r.amount, 0) * 100) / 100;
+  if (o.receipts.length) {
+    lines.push('');
+    byDateAsc(o.receipts, r => r.date).forEach(r =>
+      lines.push(`${ddmm(r.date)} – ${formatBRL(r.amount)}${r.method ? ` – ${r.method.toLowerCase()}` : ''}${r.notes ? ` (${r.notes})` : ''}`)
+    );
+  } else {
+    lines.push('Nada recebido ainda.');
+  }
+  lines.push('');
+  if (o.contract > 0) {
+    const left = Math.max(0, Math.round((o.contract - total) * 100) / 100);
+    lines.push(`*Recebido: ${formatBRL(total)} de ${formatBRL(o.contract)} (${Math.min(100, Math.round((total / o.contract) * 100))}%)*`);
+    lines.push(left > 0 ? `⏳ Falta receber: ${formatBRL(left)}` : '🎉 Obra quitada!');
+  } else {
+    lines.push(`*Total recebido: ${formatBRL(total)}*`);
+  }
+  return lines.join('\n');
+}
+
+/* 9. Histórico de pagamentos à equipe */
+export function paymentsHistoryMessage(o: {
+  title: string;
+  date: string;
+  payments: { date: string; name: string; amount: number; notes: string | null }[];
+  due: { name: string; due: number }[];
+}) {
+  const lines = [`🤝 *${jobLabel(o.title)} – Pagamentos à equipe até ${ddmm(o.date)}*`];
+  if (o.payments.length) {
+    lines.push('');
+    byDateAsc(o.payments, p => p.date).forEach(p => lines.push(`${ddmm(p.date)} – ${fn(p.name)} – ${formatBRL(p.amount)}${p.notes ? ` (${p.notes})` : ''}`));
+    lines.push('', `*Total pago: ${formatBRL(o.payments.reduce((s, p) => s + p.amount, 0))}*`);
+  } else {
+    lines.push('Nenhum pagamento feito ainda.');
+  }
+  const owed = o.due.filter(d => d.due > 0);
+  if (owed.length) lines.push(`⏳ Falta pagar: ${owed.map(d => `${fn(d.name)} ${formatBRL(d.due)}`).join(' · ')}`);
+  else if (o.payments.length) lines.push('✅ Equipe toda paga.');
   return lines.join('\n');
 }

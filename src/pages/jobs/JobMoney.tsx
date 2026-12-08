@@ -16,7 +16,7 @@ import {
 } from '../../services/jobsService';
 import { MoneyInput } from '../../components/MoneyInput';
 import { useWhatsAppShare, WhatsAppButton } from '../../components/WhatsAppShare';
-import { expenseMessage, receiptMessage } from '../../lib/whatsappMessages';
+import { expenseMessage, expensesHistoryMessage, receiptMessage, receiptsHistoryMessage } from '../../lib/whatsappMessages';
 import { Button, Card, EmptyState, Field, Sheet, useConfirm } from '../../components/ui';
 import { cx, inputClass } from '../../components/ui/styles';
 
@@ -79,6 +79,30 @@ export function JobExpenses({
           </div>
         )}
       </Card>
+
+      {expenses.length > 0 && (
+        <div className="mb-3">
+          <WhatsAppButton
+            size="md"
+            label="Enviar todos os gastos"
+            onClick={() =>
+              share(
+                expensesHistoryMessage({
+                  title: jobTitle,
+                  date: todayISO(),
+                  expenses: expenses.map(e => ({
+                    date: e.expense_date,
+                    description: e.description,
+                    category: e.expense_categories?.name || null,
+                    amount: e.amount,
+                    paidBy: e.paid_by ? members.find(m => m.id === e.paid_by)?.name || null : null,
+                  })),
+                })
+              )
+            }
+          />
+        </div>
+      )}
 
       {canAdd && (
         <Button onClick={() => setEditing('new')} className="mb-4">
@@ -309,6 +333,25 @@ export function JobReceipts({
           </>
         )}
       </Card>
+
+      {receipts.length > 0 && (
+        <div className="mb-3">
+          <WhatsAppButton
+            size="md"
+            label="Enviar todos os recebimentos"
+            onClick={() =>
+              share(
+                receiptsHistoryMessage({
+                  title: jobTitle,
+                  date: todayISO(),
+                  contract: contractValue,
+                  receipts: receipts.map(r => ({ date: r.receipt_date, amount: r.amount, method: r.method, notes: r.notes })),
+                })
+              )
+            }
+          />
+        </div>
+      )}
 
       <Button onClick={() => setEditing('new')} className="mb-4">
         <Plus size={20} /> Registrar recebimento

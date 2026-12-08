@@ -6,7 +6,7 @@ import { useToast } from '../../contexts/UIContext';
 import { getCompanySettings } from '../../lib/company';
 import { formatBRL } from '../../lib/format';
 import { splitProfit } from '../../lib/profitSplit';
-import { divisionMessage, updateMessage } from '../../lib/whatsappMessages';
+import { divisionMessage, paymentsHistoryMessage, updateMessage } from '../../lib/whatsappMessages';
 import { useWhatsAppShare, WhatsAppButton } from '../../components/WhatsAppShare';
 import { listProfiles } from '../../services/membersService';
 import {
@@ -531,6 +531,24 @@ function Division({
               </button>
             ))}
           </Card>
+          <div className="mt-3">
+            <WhatsAppButton
+              size="md"
+              label="Enviar pagamentos feitos"
+              onClick={() => {
+                // "Falta pagar" sempre pelo recebido (não pela simulação "se receber tudo")
+                const now = splitProfit({ received, expenses, companyPct: pct, days, paid });
+                onShare(
+                  paymentsHistoryMessage({
+                    title: job.title,
+                    date: todayISO(),
+                    payments: bundle.payments.map(p => ({ date: p.payment_date, name: nameOf(p.profile_id), amount: p.amount, notes: p.notes })),
+                    due: now.shares.map(s => ({ name: nameOf(s.profileId), due: s.due })),
+                  })
+                );
+              }}
+            />
+          </div>
         </div>
       )}
 
