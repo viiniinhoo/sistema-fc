@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import { pdfFileName } from '../lib/pdfName';
 import autoTable from 'jspdf-autotable';
 import type { QdcPanelData } from '../types';
 import { format } from 'date-fns';
@@ -278,7 +279,6 @@ export const generateQdcPDF = async (data: QdcPanelData) => {
 
   drawFooter(doc);
 
-  const sanitizedTitle = data.name.replace(/\s+/g, '_').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const fileName = `QDC_LVC_${sanitizedTitle}.pdf`;
+  const fileName = pdfFileName('Quadro QDC', data.clientName);
   await handlePdfOutput(doc, fileName);
 };

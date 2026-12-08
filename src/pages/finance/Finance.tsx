@@ -11,6 +11,7 @@ import { todayISO } from '../../services/jobsService';
 import { Avatar, Card, EmptyState, ListSkeleton, Page, SectionTitle, TopBar } from '../../components/ui';
 import { cx, inputCardClass } from '../../components/ui/styles';
 import { BarList, MonthColumns } from './FinanceCharts';
+import { PendingReceivables } from './PendingReceivables';
 
 export default function Finance() {
   const navigate = useNavigate();
@@ -85,6 +86,8 @@ export default function Finance() {
               <BigTile icon={HandCoins} tone="bg-primary-soft text-accent" label="A receber de clientes" hint="contratado − recebido" value={view.totals.toReceive} />
               <BigTile icon={Users} tone="bg-surface-2 text-ink" label="A pagar à equipe" hint="parte de cada um − pago" value={view.totals.toPayTeam} />
             </div>
+
+            <PendingReceivables className="mt-4" />
 
             <div className="md:grid md:grid-cols-2 md:gap-5">
               <div>

@@ -2,7 +2,9 @@ import { useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, CalendarCheck } from 'lucide-react';
 import type { Profile } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/UIContext';
-import { setDayAttendance, todayISO, isoToBR, type Attendance } from '../../services/jobsService';
+import { setDayAttendance, todayISO, isoToBR, type Attendance, type Expense } from '../../services/jobsService';
+import { dayMessage } from '../../lib/whatsappMessages';
+import { useWhatsAppShare, WhatsAppButton } from '../../components/WhatsAppShare';
 import { Avatar, Button, Card, EmptyState, SectionTitle, Sheet } from '../../components/ui';
 import { cx } from '../../components/ui/styles';
 
@@ -19,6 +21,8 @@ export const weekdayName = (isoDate: string) => {
 // Aba "Dias": calendário do mês + total por pessoa
 export function JobDays({
   jobId,
+  jobTitle,
+  expenses,
   attendance,
   members,
   canMark,
@@ -27,6 +31,8 @@ export function JobDays({
   setOpenDay,
 }: {
   jobId: string;
+  jobTitle: string;
+  expenses: Expense[] | null;
   attendance: Attendance[];
   members: Profile[];
   canMark: boolean;
@@ -53,6 +59,7 @@ export function JobDays({
     return [...c.entries()].sort((a, b) => b[1] - a[1]);
   }, [attendance]);
   const maxDays = perPerson[0]?.[1] || 1;
+  const [share, shareElement] = useWhatsAppShare();
   const nameOf = (id: string) => members.find(m => m.id === id)?.name || members.find(m => m.id === id)?.email || 'Ex-membro';
 
   const first = new Date(ym.y, ym.m, 1).getDay();
@@ -167,7 +174,19 @@ export function JobDays({
         members={members}
         canMark={canMark}
         onSaved={onChanged}
+        onShare={(date, ids) => {
+          setOpenDay(null);
+          share(
+            dayMessage({
+              title: jobTitle,
+              date,
+              people: ids.map(nameOf),
+              expenses: expenses?.filter(e => e.expense_date === date).map(e => ({ description: e.description || e.expense_categories?.name || '', amount: e.amount })),
+            })
+          );
+        }}
       />
+      {shareElement}
     </>
   );
 }
@@ -181,6 +200,7 @@ function DaySheet({
   members,
   canMark,
   onSaved,
+  onShare,
 }: {
   jobId: string;
   date: string | null;
@@ -189,6 +209,7 @@ function DaySheet({
   members: Profile[];
   canMark: boolean;
   onSaved: () => Promise<void>;
+  onShare: (date: string, profileIds: string[]) => void;
 }) {
   const showToast = useToast();
   const [picked, setPicked] = useState<string[]>([]);
@@ -215,7 +236,8 @@ function DaySheet({
       await setDayAttendance(jobId, date, attendance, picked);
       await onSaved();
       showToast(picked.length ? `Dia ${isoToBR(date).slice(0, 5)}: ${picked.length} ${picked.length === 1 ? 'pessoa' : 'pessoas'}.` : 'Dia desmarcado.', 'success');
-      onClose();
+      // Com gente marcada, o painel fica aberto para poder avisar o grupo
+      if (!picked.length) onClose();
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
@@ -229,10 +251,12 @@ function DaySheet({
       onClose={onClose}
       title={date ? weekdayName(date) : ''}
       footer={
-        canMark ? (
+        canMark && (changed || !marked.length) ? (
           <Button onClick={save} disabled={saving || !changed}>
             <Check size={20} /> {saving ? 'Salvando…' : changed ? `Salvar (${picked.length} ${picked.length === 1 ? 'pessoa' : 'pessoas'})` : 'Nada mudou'}
           </Button>
+        ) : date && marked.length ? (
+          <WhatsAppButton onClick={() => onShare(date, marked)} label="Avisar o grupo no WhatsApp" />
         ) : undefined
       }
     >

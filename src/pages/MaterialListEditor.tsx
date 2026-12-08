@@ -143,7 +143,7 @@ export default function MaterialListEditor() {
         items: data.items,
         observations: '',
       };
-      await generateMaterialListPDF(pdfData);
+      await generateMaterialListPDF(pdfData, data.clientName || '');
     } catch (error) {
       console.error(error);
       showToast('Não foi possível gerar o PDF.', 'error');

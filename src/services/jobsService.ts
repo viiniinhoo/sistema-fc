@@ -106,6 +106,44 @@ export async function listJobs(): Promise<JobListItem[]> {
   });
 }
 
+// Obras concluídas que ainda têm valor a receber do cliente (só quem vê o financeiro)
+export interface PendingReceivable {
+  id: string;
+  title: string;
+  client: string | null;
+  contract: number;
+  received: number;
+  due: number;
+  endDate: string | null;
+}
+
+export async function listPendingReceivables(): Promise<PendingReceivable[]> {
+  const [{ data: jobs, error }, { data: rec, error: recError }] = await Promise.all([
+    supabase.from('jobs').select('id, title, contract_value, end_date, clients(name)').eq('status', 'concluida').gt('contract_value', 0),
+    supabase.from('job_receipts').select('job_id, amount'),
+  ]);
+  friendly(error || recError);
+  const got = new Map<string, number>();
+  (rec || []).forEach(r => got.set(r.job_id, (got.get(r.job_id) || 0) + Number(r.amount)));
+  return (jobs || [])
+    .map(j => {
+      const c = j.clients as unknown as { name: string } | { name: string }[] | null;
+      const contract = Number(j.contract_value);
+      const received = Math.round((got.get(j.id) || 0) * 100) / 100;
+      return {
+        id: j.id,
+        title: j.title,
+        client: (Array.isArray(c) ? c[0]?.name : c?.name) || null,
+        contract,
+        received,
+        due: Math.max(0, Math.round((contract - received) * 100) / 100),
+        endDate: j.end_date,
+      };
+    })
+    .filter(j => j.due > 0)
+    .sort((a, b) => b.due - a.due);
+}
+
 export async function getJob(id: string): Promise<Job | null> {
   const { data, error } = await supabase.from('jobs').select('*, clients(name, phone)').eq('id', id).maybeSingle();
   friendly(error);

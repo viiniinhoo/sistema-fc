@@ -4,7 +4,7 @@ import { Save, Trash2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/UIContext';
 import { getCompanySettings } from '../../lib/company';
-import { deleteJob, getJob, JOB_STATUS, saveJob, type JobInput } from '../../services/jobsService';
+import { deleteJob, getJob, JOB_STATUS, saveJob, todayISO, type JobInput } from '../../services/jobsService';
 import { ClientPicker } from '../../components/ClientPicker';
 import { MoneyInput } from '../../components/MoneyInput';
 import { ActionBar, Button, EditorLoading, Field, Page, Section, Switch, TopBar, useConfirm } from '../../components/ui';
@@ -135,7 +135,11 @@ export default function JobForm() {
               <button
                 key={s.value}
                 type="button"
-                onClick={() => set('status', s.value)}
+                onClick={() => {
+                  set('status', s.value);
+                  // Ao concluir, já preenche a data de fim com hoje (se estiver vazia)
+                  if (s.value === 'concluida' && !form.end_date) set('end_date', todayISO());
+                }}
                 className={cx(
                   'h-12 rounded-2xl text-base font-semibold transition active:scale-95',
                   form.status === s.value ? 'bg-primary text-white' : 'bg-surface-2 text-ink'
@@ -145,6 +149,12 @@ export default function JobForm() {
               </button>
             ))}
           </div>
+          {form.status === 'concluida' && can('financeiro') && (
+            <p className="text-sm text-muted mt-2.5">
+              Se o cliente ainda não pagou tudo, a obra aparece no aviso <strong className="text-warn">“falta receber”</strong> do Início até ser quitada.
+              Os recebimentos continuam sendo lançados normalmente.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3 mt-3">
             <Field label="Início">
               <input type="date" value={form.start_date || ''} onChange={e => set('start_date', e.target.value || null)} className={inputClass} />

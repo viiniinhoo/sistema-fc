@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import { pdfFileName } from '../lib/pdfName';
 import autoTable from 'jspdf-autotable';
 import type { BudgetData, BudgetItem } from '../types';
 import { format } from 'date-fns';
@@ -185,11 +186,12 @@ export const generateCommercialPDF = async (data: BudgetData) => {
   doc.text('ACEITE DO CLIENTE', 105, sigY + 4, { align: 'center' });
 
   drawFooter(doc, 'ORÇAMENTO COMERCIAL SUJEITORA A ALTERAÇÕES CASO HAJA MUDANÇA NO ESCOPO.');
-  const fileName = `Orcamento_LVC_${data.clientName.replace(/\s+/g, '_').normalize("NFD").replace(/[\u0300-\u036f]/g, "")}.pdf`;
+  const fileName = pdfFileName('Orcamento', data.clientName);
   await handlePdfOutput(doc, fileName);
 };
 
-export const generateMaterialListPDF = async (data: BudgetData) => {
+// fileClient: cliente só para o nome do arquivo (o editor manda "lista - cliente" em clientName, que vai impresso)
+export const generateMaterialListPDF = async (data: BudgetData, fileClient?: string) => {
   const doc = new jsPDF() as jsPDFWithAutoTable;
   await drawHeader(doc, 'Lista de Materiais', `PROJETO: ${data.clientName}`);
 
@@ -226,7 +228,7 @@ export const generateMaterialListPDF = async (data: BudgetData) => {
   });
 
   drawFooter(doc, 'AS ESPECIFICAÇÕES DEVEM SER SEGUIDAS PARA GARANTIR O PADRÃO DE QUALIDADE DO SERVIÇO.');
-  const fileName = `Lista_Materiais_LVC_${data.clientName.replace(/\s+/g, '_').normalize("NFD").replace(/[\u0300-\u036f]/g, "")}.pdf`;
+  const fileName = pdfFileName('Lista de Materiais', fileClient ?? data.clientName);
   await handlePdfOutput(doc, fileName);
 };
 

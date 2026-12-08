@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import { pdfFileName } from '../lib/pdfName';
 import { getCompanySettings } from '../lib/company';
 import type { CommercialProposalData } from '../types';
 import { format } from 'date-fns';
@@ -485,10 +486,7 @@ export async function generateProposalPDF(data: CommercialProposalData): Promise
   // Rodapé padrão da última página
   drawFooter(doc, 'PROPOSTA COMERCIAL DE SERVIÇOS ELÉTRICOS — SUJEITA A ALTERAÇÕES SE HOUVER MUDANÇA NO ESCOPO.');
 
-  const clientSlug = data.clientName
-    ? `_${data.clientName.replace(/\s+/g, '_').normalize('NFD').replace(/[\u0300-\u036f]/g, '')}`
-    : '';
-  const fileName = `Proposta_Comercial${clientSlug}_LVC.pdf`;
+  const fileName = pdfFileName('Proposta', data.clientName);
 
   await handlePdfOutput(doc, fileName);
 }

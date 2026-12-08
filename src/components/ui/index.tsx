@@ -252,7 +252,7 @@ export function Card({
     <Tag
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={cx('bg-surface border border-line rounded-2xl text-left w-full block', onClick && 'active:scale-[0.99] transition', className)}
+      className={cx('bg-surface border border-line rounded-2xl text-left w-full min-w-0 block', onClick && 'active:scale-[0.99] transition', className)}
     >
       {children}
     </Tag>

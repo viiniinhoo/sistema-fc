@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, ChevronRight, HardHat, MapPin, Plus } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronRight, HardHat, MapPin, Plus } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/UIContext';
-import { JOB_STATUS, listJobs, statusInfo, isoToBR, type JobListItem, type JobStatus } from '../../services/jobsService';
+import { JOB_STATUS, listJobs, listPendingReceivables, statusInfo, isoToBR, type JobListItem, type JobStatus } from '../../services/jobsService';
 import { formatBRL } from '../../lib/format';
 import { Badge, Button, Card, Chip, ChipRow, EmptyState, ListSkeleton, Page, SearchInput, TopBar } from '../../components/ui';
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-type Filter = 'ativas' | JobStatus | 'todas';
+type Filter = 'ativas' | JobStatus | 'todas' | 'receber';
 
 export default function JobsList() {
   const navigate = useNavigate();
@@ -17,6 +17,16 @@ export default function JobsList() {
   const [jobs, setJobs] = useState<JobListItem[] | null>(null);
   const [filter, setFilter] = useState<Filter>('ativas');
   const [search, setSearch] = useState('');
+  // Concluídas com valor do cliente ainda a receber (id → quanto falta)
+  const [pending, setPending] = useState<Map<string, number>>(new Map());
+  const seeMoney = can('financeiro');
+
+  useEffect(() => {
+    if (!seeMoney) return;
+    listPendingReceivables()
+      .then(list => setPending(new Map(list.map(j => [j.id, j.due]))))
+      .catch(() => setPending(new Map()));
+  }, [seeMoney]);
 
   useEffect(() => {
     listJobs()
@@ -40,10 +50,16 @@ export default function JobsList() {
     const q = norm(search.trim());
     return (jobs || [])
       .filter(j =>
-        filter === 'todas' ? true : filter === 'ativas' ? j.status === 'a_iniciar' || j.status === 'em_andamento' : j.status === filter
+        filter === 'todas'
+          ? true
+          : filter === 'receber'
+            ? pending.has(j.id)
+            : filter === 'ativas'
+              ? j.status === 'a_iniciar' || j.status === 'em_andamento'
+              : j.status === filter
       )
       .filter(j => !q || norm(`${j.title} ${j.clients?.name || ''} ${j.address || ''}`).includes(q));
-  }, [jobs, filter, search]);
+  }, [jobs, filter, search, pending]);
 
   return (
     <>
@@ -60,6 +76,11 @@ export default function JobsList() {
             <Chip active={filter === 'ativas'} onClick={() => setFilter('ativas')} count={counts.ativas}>
               Ativas
             </Chip>
+            {pending.size > 0 && (
+              <Chip active={filter === 'receber'} onClick={() => setFilter('receber')} count={pending.size}>
+                Falta receber
+              </Chip>
+            )}
             {JOB_STATUS.map(s => (
               <Chip key={s.value} active={filter === s.value} onClick={() => setFilter(s.value)} count={counts[s.value] || 0}>
                 {s.label}
@@ -85,7 +106,7 @@ export default function JobsList() {
               }
             />
           ) : (
-            <div className="grid gap-2.5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
               {shown.map(j => {
                 const st = statusInfo(j.status);
                 return (
@@ -97,6 +118,11 @@ export default function JobsList() {
                       </div>
                       <Badge tone={st.tone}>{st.label}</Badge>
                     </div>
+                    {pending.has(j.id) && (
+                      <p className="mt-2 flex items-center gap-1.5 text-sm font-semibold text-warn">
+                        <AlertTriangle size={15} className="shrink-0" /> Concluída, falta receber <span className="num">{formatBRL(pending.get(j.id)!)}</span>
+                      </p>
+                    )}
                     {j.address && (
                       <p className="text-sm text-muted mt-1.5 flex items-center gap-1.5 truncate">
                         <MapPin size={15} className="shrink-0" /> <span className="truncate">{j.address}</span>

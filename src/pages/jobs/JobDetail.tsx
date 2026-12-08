@@ -6,6 +6,8 @@ import { useToast } from '../../contexts/UIContext';
 import { getCompanySettings } from '../../lib/company';
 import { formatBRL } from '../../lib/format';
 import { splitProfit } from '../../lib/profitSplit';
+import { divisionMessage, updateMessage } from '../../lib/whatsappMessages';
+import { useWhatsAppShare, WhatsAppButton } from '../../components/WhatsAppShare';
 import { listProfiles } from '../../services/membersService';
 import {
   deletePayment,
@@ -38,6 +40,7 @@ export default function JobDetail() {
   const [members, setMembers] = useState<Profile[]>([]);
   const [defaultPct, setDefaultPct] = useState(20);
   const [openDay, setOpenDay] = useState<string | null>(null);
+  const [share, shareElement] = useWhatsAppShare();
 
   const seeExpenses = can('financeiro') || can('gastos_lancar');
   const seeReceipts = can('financeiro');
@@ -184,12 +187,33 @@ export default function JobDetail() {
               setOpenDay(todayISO());
             }}
             onOpenProposal={job.proposal_id ? () => navigate(`/proposta/${job.proposal_id}`) : undefined}
+            onReceive={seeReceipts ? () => setTab('recebido') : undefined}
+            onShare={() => {
+              const count = new Map<string, number>();
+              bundle.attendance.forEach(a => count.set(a.profile_id, (count.get(a.profile_id) || 0) + 1));
+              share(
+                updateMessage({
+                  title: job.title,
+                  date: todayISO(),
+                  status: st.label,
+                  workDays,
+                  personDays: bundle.attendance.length,
+                  perPerson: [...count.entries()]
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([pid, days]) => ({ name: members.find(m => m.id === pid)?.name || 'Ex-membro', days })),
+                  money:
+                    seeReceipts && seeExpenses ? { contract: job.contract_value, received: totalReceived, expenses: totalExpenses } : null,
+                })
+              );
+            }}
           />
         )}
 
         {tab === 'dias' && (
           <JobDays
             jobId={job.id}
+            jobTitle={job.title}
+            expenses={bundle.expenses}
             attendance={bundle.attendance}
             members={members}
             canMark={can('dias_marcar')}
@@ -200,11 +224,11 @@ export default function JobDetail() {
         )}
 
         {tab === 'gastos' && bundle.expenses && (
-          <JobExpenses jobId={job.id} expenses={bundle.expenses} members={members} canAdd={can('gastos_lancar')} onChanged={reload} />
+          <JobExpenses jobId={job.id} jobTitle={job.title} expenses={bundle.expenses} members={members} canAdd={can('gastos_lancar')} onChanged={reload} />
         )}
 
         {tab === 'recebido' && bundle.receipts && (
-          <JobReceipts jobId={job.id} receipts={bundle.receipts} contractValue={job.contract_value} onChanged={reload} />
+          <JobReceipts jobId={job.id} jobTitle={job.title} receipts={bundle.receipts} contractValue={job.contract_value} onChanged={reload} />
         )}
 
         {tab === 'divisao' && bundle.receipts && bundle.expenses && (
@@ -216,8 +240,10 @@ export default function JobDetail() {
             customPct={job.company_pct !== null}
             canPay={isOwner}
             onChanged={reload}
+            onShare={share}
           />
         )}
+        {shareElement}
       </Page>
     </>
   );
@@ -236,6 +262,8 @@ function Summary({
   canMark,
   onMarkToday,
   onOpenProposal,
+  onShare,
+  onReceive,
 }: {
   job: Job;
   workDays: number;
@@ -247,10 +275,32 @@ function Summary({
   canMark: boolean;
   onMarkToday: () => void;
   onOpenProposal?: () => void;
+  onShare: () => void;
+  onReceive?: () => void;
 }) {
   const profit = totalReceived !== null && totalExpenses !== null ? totalReceived - totalExpenses : null;
+  const missing = totalReceived !== null && job.contract_value > 0 ? Math.max(0, Math.round((job.contract_value - totalReceived) * 100) / 100) : 0;
   return (
     <div className="space-y-4">
+      {job.status === 'concluida' && missing > 0 && (
+        <Card className="p-4 bg-warn-soft! border-warn-line!">
+          <div className="flex gap-3">
+            <AlertTriangle size={22} className="text-warn shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <p className="text-base font-semibold text-ink">Obra concluída, mas falta receber</p>
+              <p className="text-sm text-ink mt-0.5">
+                {job.clients?.name || 'O cliente'} ainda deve <strong className="num text-warn">{formatBRL(missing)}</strong> de {formatBRL(job.contract_value)}.
+              </p>
+            </div>
+          </div>
+          {onReceive && (
+            <Button variant="outline" size="md" onClick={onReceive} className="mt-3">
+              <Wallet size={18} /> Lançar recebimento
+            </Button>
+          )}
+        </Card>
+      )}
+
       <div className="grid grid-cols-3 gap-2.5">
         <Stat label="Dias de obra" value={String(workDays)} />
         <Stat label="Pessoas" value={String(people)} />
@@ -298,6 +348,8 @@ function Summary({
         </Card>
       )}
 
+      <WhatsAppButton onClick={onShare} label="Enviar atualização no WhatsApp" />
+
       {onOpenProposal && (
         <Button variant="outline" onClick={onOpenProposal}>
           <Briefcase size={20} /> Ver a proposta desta obra
@@ -336,6 +388,7 @@ function Division({
   customPct,
   canPay,
   onChanged,
+  onShare,
 }: {
   job: Job;
   bundle: JobBundle;
@@ -344,6 +397,7 @@ function Division({
   customPct: boolean;
   canPay: boolean;
   onChanged: () => Promise<void>;
+  onShare: (text: string) => void;
 }) {
   const [mode, setMode] = useState<'agora' | 'tudo'>('agora');
   const [paying, setPaying] = useState<{ profileId: string; due: number; payment?: MemberPayment } | null>(null);
@@ -448,6 +502,11 @@ function Division({
           </div>
         </div>
       )}
+
+      <WhatsAppButton
+        onClick={() => onShare(divisionMessage({ title: job.title, pct, split: r, nameOf, withPaid: mode === 'agora' }))}
+        label="Enviar divisão no WhatsApp"
+      />
 
       {bundle.payments.length > 0 && (
         <div>

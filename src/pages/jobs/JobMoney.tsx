@@ -15,6 +15,8 @@ import {
   type Receipt,
 } from '../../services/jobsService';
 import { MoneyInput } from '../../components/MoneyInput';
+import { useWhatsAppShare, WhatsAppButton } from '../../components/WhatsAppShare';
+import { expenseMessage, receiptMessage } from '../../lib/whatsappMessages';
 import { Button, Card, EmptyState, Field, Sheet, useConfirm } from '../../components/ui';
 import { cx, inputClass } from '../../components/ui/styles';
 
@@ -22,19 +24,36 @@ import { cx, inputClass } from '../../components/ui/styles';
 
 export function JobExpenses({
   jobId,
+  jobTitle,
   expenses,
   members,
   canAdd,
   onChanged,
 }: {
   jobId: string;
+  jobTitle: string;
   expenses: Expense[];
   members: Profile[];
   canAdd: boolean;
   onChanged: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState<Expense | 'new' | null>(null);
+  const [share, shareElement] = useWhatsAppShare();
   const total = expenses.reduce((s, e) => s + e.amount, 0);
+  const shareExpense = (e: Expense) => {
+    setEditing(null);
+    share(
+      expenseMessage({
+        title: jobTitle,
+        amount: e.amount,
+        description: e.description,
+        category: e.expense_categories?.name || null,
+        date: e.expense_date,
+        paidBy: e.paid_by ? members.find(m => m.id === e.paid_by)?.name || null : null,
+        totalExpenses: total,
+      })
+    );
+  };
 
   // total por categoria
   const byCat = new Map<string, number>();
@@ -92,7 +111,8 @@ export function JobExpenses({
         </Card>
       )}
 
-      <ExpenseSheet jobId={jobId} editing={editing} onClose={() => setEditing(null)} members={members} onSaved={onChanged} />
+      <ExpenseSheet jobId={jobId} editing={editing} onClose={() => setEditing(null)} members={members} onSaved={onChanged} onShare={shareExpense} />
+      {shareElement}
     </>
   );
 }
@@ -103,12 +123,14 @@ function ExpenseSheet({
   onClose,
   members,
   onSaved,
+  onShare,
 }: {
   jobId: string;
   editing: Expense | 'new' | null;
   onClose: () => void;
   members: Profile[];
   onSaved: () => Promise<void>;
+  onShare: (e: Expense) => void;
 }) {
   const showToast = useToast();
   const [confirm, confirmElement] = useConfirm();
@@ -219,6 +241,7 @@ function ExpenseSheet({
                 ))}
             </select>
           </Field>
+          {editing && editing !== 'new' && <WhatsAppButton onClick={() => onShare(editing)} label="Avisar o grupo no WhatsApp" />}
           {editing && editing !== 'new' && (
             <Button variant="dangerSoft" onClick={remove}>
               <Trash2 size={20} /> Excluir gasto
@@ -237,17 +260,26 @@ const METHODS = ['Pix', 'Dinheiro', 'Transferência', 'Cartão', 'Boleto'];
 
 export function JobReceipts({
   jobId,
+  jobTitle,
   receipts,
   contractValue,
   onChanged,
 }: {
   jobId: string;
+  jobTitle: string;
   receipts: Receipt[];
   contractValue: number;
   onChanged: () => Promise<void>;
 }) {
   const [editing, setEditing] = useState<Receipt | 'new' | null>(null);
+  const [share, shareElement] = useWhatsAppShare();
   const total = receipts.reduce((s, r) => s + r.amount, 0);
+  const shareReceipt = (r: Receipt) => {
+    setEditing(null);
+    share(
+      receiptMessage({ title: jobTitle, amount: r.amount, method: r.method, date: r.receipt_date, totalReceived: total, contract: contractValue })
+    );
+  };
   const missing = Math.max(0, Math.round((contractValue - total) * 100) / 100);
   const pct = contractValue > 0 ? Math.min(100, (total / contractValue) * 100) : 0;
 
@@ -301,7 +333,8 @@ export function JobReceipts({
         </Card>
       )}
 
-      <ReceiptSheet jobId={jobId} editing={editing} missing={missing} onClose={() => setEditing(null)} onSaved={onChanged} />
+      <ReceiptSheet jobId={jobId} editing={editing} missing={missing} onClose={() => setEditing(null)} onSaved={onChanged} onShare={shareReceipt} />
+      {shareElement}
     </>
   );
 }
@@ -312,12 +345,14 @@ function ReceiptSheet({
   missing,
   onClose,
   onSaved,
+  onShare,
 }: {
   jobId: string;
   editing: Receipt | 'new' | null;
   missing: number;
   onClose: () => void;
   onSaved: () => Promise<void>;
+  onShare: (r: Receipt) => void;
 }) {
   const showToast = useToast();
   const [confirm, confirmElement] = useConfirm();
@@ -409,6 +444,7 @@ function ReceiptSheet({
           <Field label="Observação (opcional)">
             <input value={notes} onChange={e => setNotes(e.target.value)} className={inputClass} placeholder="Ex.: sinal de 50%" />
           </Field>
+          {editing && editing !== 'new' && <WhatsAppButton onClick={() => onShare(editing)} label="Avisar o grupo no WhatsApp" />}
           {editing && editing !== 'new' && (
             <Button variant="dangerSoft" onClick={remove}>
               <Trash2 size={20} /> Excluir recebimento
