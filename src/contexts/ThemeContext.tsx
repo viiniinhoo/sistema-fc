@@ -1,36 +1,48 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
+// Escolha do usuário: claro, escuro ou automático (segue o celular)
+export type ThemeChoice = 'light' | 'dark' | 'auto';
 type Theme = 'light' | 'dark';
 
 interface ThemeContextType {
-  theme: Theme;
+  theme: Theme;              // tema em uso agora
+  choice: ThemeChoice;       // o que a pessoa escolheu
+  setChoice: (c: ThemeChoice) => void;
   toggleTheme: () => void;
 }
 
+const KEY = '@LVCEletrica:theme';
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+const systemTheme = (): Theme =>
+  window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem('@LVCEletrica:theme');
-    if (saved) return saved as Theme;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  const [choice, setChoiceState] = useState<ThemeChoice>(() => {
+    const saved = localStorage.getItem(KEY);
+    return saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : 'auto';
   });
+  const [system, setSystem] = useState<Theme>(systemTheme);
 
   useEffect(() => {
-    localStorage.setItem('@LVCEletrica:theme', theme);
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [theme]);
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setSystem(mq.matches ? 'dark' : 'light');
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
-  };
+  const theme: Theme = choice === 'auto' ? system : choice;
+
+  useEffect(() => {
+    localStorage.setItem(KEY, choice);
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [choice, theme]);
+
+  const setChoice = (c: ThemeChoice) => setChoiceState(c);
+  const toggleTheme = () => setChoiceState(theme === 'dark' ? 'light' : 'dark');
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, choice, setChoice, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -38,8 +50,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export function useTheme() {
   const context = useContext(ThemeContext);
-  if (context === undefined) {
-    throw new Error('useTheme must be used within a ThemeProvider');
-  }
+  if (context === undefined) throw new Error('useTheme must be used within a ThemeProvider');
   return context;
 }

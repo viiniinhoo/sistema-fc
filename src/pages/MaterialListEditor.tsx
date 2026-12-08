@@ -1,22 +1,15 @@
 import { useState, useEffect } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { useNavigate, useParams } from 'react-router-dom';
+import { Plus, Trash2, Download, Loader2, Save, ArrowUp, ArrowDown, Package } from 'lucide-react';
 import type { BudgetData, BudgetItem } from '../types';
 import { generateMaterialListPDF } from '../utils/pdfGenerator';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import {
-  Plus,
-  Trash2,
-  Download,
-  RefreshCw,
-  Building2,
-  Package,
-  Save,
-  ArrowLeft,
-  ArrowUp,
-  ArrowDown
-} from 'lucide-react';
+import { useToast } from '../contexts/UIContext';
+import { ClientPicker } from '../components/ClientPicker';
+import { ActionBar, AddRowButton, Button, EditorLoading, EmptyState, Field, Page, RowButton, Section, TopBar } from '../components/ui';
+import { inputClass, inputCardClass } from '../components/ui/styles';
 
 const CATEGORIES = ['Elétrica', 'Hidráulica', 'Infraestrutura', 'Acabamento', 'Geral'];
 const UNITS = ['un', 'm', 'pç', 'cx', 'kit', 'm²'];
@@ -24,190 +17,121 @@ const UNITS = ['un', 'm', 'pç', 'cx', 'kit', 'm²'];
 export default function MaterialListEditor() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { user } = useAuth();
+  const { user, displayName } = useAuth();
+  const showToast = useToast();
 
   const [data, setData] = useState({
     id: '',
     name: '',
     client_id: '',
     clientName: '',
-    items: [] as BudgetItem[]
+    items: [] as BudgetItem[],
   });
 
-  const [isLoading, setIsLoading] = useState(false);
-  const [isGenerating, setIsGenerating] = useState<boolean>(false);
-  const [clients, setClients] = useState<any[]>([]);
-  const [isAddingClient, setIsAddingClient] = useState(false);
-  const [newClient, setNewClient] = useState({ name: '', phone: '', address: '' });
-
-  const fetchClients = async () => {
-    const { data: d } = await supabase.from('clients').select('id, name').order('name');
-    if (d) setClients(d);
-  };
+  const [loading, setLoading] = useState(!!id);
+  const [saving, setSaving] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   useEffect(() => {
-    fetchClients();
-
-    if (id) {
-      loadList(id);
-    }
-  }, [id]);
-
-  const loadList = async (listId: string) => {
-    setIsLoading(true);
-    try {
-      const { data: list, error } = await supabase
-        .from('material_lists')
-        .select('*, clients(*), material_list_items(*)')
-        .eq('id', listId)
-        .single();
-
-      if (!error && list) {
-        setData({
-          id: list.id,
-          name: list.name,
-          client_id: list.client_id || '',
-          clientName: list.clients?.name || '',
-          items: (list.material_list_items || []).map((item: any) => ({
-            id: item.id,
-            description: item.description,
-            quantity: Number(item.quantity),
-            unit: item.unit,
-            category: item.category || 'Geral',
-            unitPrice: 0,
-            total: 0
-          }))
-        });
+    if (!id) return;
+    (async () => {
+      setLoading(true);
+      try {
+        const { data: list, error } = await supabase
+          .from('material_lists')
+          .select('*, clients(*), material_list_items(*)')
+          .eq('id', id)
+          .single();
+        if (!error && list) {
+          setData({
+            id: list.id,
+            name: list.name,
+            client_id: list.client_id || '',
+            clientName: list.clients?.name || '',
+            items: (list.material_list_items || []).map((item: any) => ({
+              id: item.id,
+              description: item.description,
+              quantity: Number(item.quantity),
+              unit: item.unit,
+              category: item.category || 'Geral',
+              unitPrice: 0,
+              total: 0,
+            })),
+          });
+        } else {
+          showToast('Não foi possível abrir a lista.', 'error');
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleQuickAddClient = async () => {
-    if (!newClient.name) return alert("Informe o nome do cliente.");
-    setIsLoading(true);
-    try {
-      const { data: savedClient, error } = await supabase
-        .from('clients')
-        .insert({
-          name: newClient.name,
-          phone: newClient.phone,
-          address: newClient.address,
-          user_id: user?.id
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      await fetchClients();
-      setData({ ...data, client_id: savedClient.id, clientName: savedClient.name });
-      setIsAddingClient(false);
-      setNewClient({ name: '', phone: '', address: '' });
-      alert("✅ Cliente cadastrado e vinculado!");
-    } catch (err) {
-      console.error(err);
-      alert("❌ Erro ao cadastrar cliente.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    })();
+  }, [id, showToast]);
 
   const handleSave = async () => {
-    if (!data.name) return alert("Informe um Nome para a Lista.");
-    setIsLoading(true);
+    if (!data.name.trim()) return showToast('Escreva o nome da lista antes de salvar.', 'info');
+    setSaving(true);
     try {
       const listId = data.id || uuidv4();
-
-      const listPayload = {
+      const { error: listError } = await supabase.from('material_lists').upsert({
         id: listId,
         name: data.name,
         client_id: data.client_id || null,
         user_id: user?.id,
-        created_by: user?.user_metadata?.name || null,
-        updated_at: new Date().toISOString()
-      };
-
-      // 1. Upsert the list
-      const { error: listError } = await supabase
-        .from('material_lists')
-        .upsert(listPayload);
-
+        created_by: displayName || null,
+        updated_at: new Date().toISOString(),
+      });
       if (listError) throw listError;
 
-      // 2. Delete old items if updating
-      if (data.id) {
-        await supabase.from('material_list_items').delete().eq('material_list_id', listId);
-      }
+      if (data.id) await supabase.from('material_list_items').delete().eq('material_list_id', listId);
 
-      // 3. Insert new items
       if (data.items.length > 0) {
-        const itemsPayload = data.items.map(msg => ({
-          id: msg.id || uuidv4(),
-          material_list_id: listId,
-          description: msg.description,
-          quantity: msg.quantity,
-          unit: msg.unit,
-          category: msg.category || 'Geral'
-        }));
-        const { error: itemsError } = await supabase.from('material_list_items').insert(itemsPayload);
+        const { error: itemsError } = await supabase.from('material_list_items').insert(
+          data.items.map(it => ({
+            id: it.id || uuidv4(),
+            material_list_id: listId,
+            description: it.description,
+            quantity: it.quantity,
+            unit: it.unit,
+            category: it.category || 'Geral',
+          }))
+        );
         if (itemsError) throw itemsError;
       }
 
-      setData({ ...data, id: listId });
-      alert("✅ Lista de Materiais salva com sucesso!");
-      if (!data.id) navigate('/listas');
+      setData(prev => ({ ...prev, id: listId }));
+      showToast('Lista salva.');
+      if (!data.id) navigate(`/lista/${listId}`, { replace: true });
     } catch (err) {
       console.error(err);
-      alert("❌ Erro ao salvar: " + (err as any).message);
+      showToast('Não foi possível salvar: ' + ((err as any).message || 'tente de novo.'), 'error');
     } finally {
-      setIsLoading(false);
+      setSaving(false);
     }
   };
 
-  const addItem = () => {
-    const newItem: BudgetItem = {
-      id: uuidv4(),
-      description: '',
-      category: 'Geral',
-      unit: 'un',
-      quantity: 1,
-      unitPrice: 0,
-      total: 0
-    };
-    setData({ ...data, items: [...data.items, newItem] });
-  };
+  const addItem = () =>
+    setData(prev => ({
+      ...prev,
+      items: [...prev.items, { id: uuidv4(), description: '', category: 'Geral', unit: 'un', quantity: 1, unitPrice: 0, total: 0 }],
+    }));
 
-  const removeItem = (itemId: string) => {
-    setData({ ...data, items: data.items.filter(item => item.id !== itemId) });
-  };
+  const removeItem = (itemId: string) => setData(prev => ({ ...prev, items: prev.items.filter(item => item.id !== itemId) }));
 
   const moveItem = (index: number, direction: 'up' | 'down') => {
-    const newItems = [...data.items];
-    const targetIndex = direction === 'up' ? index - 1 : index + 1;
-    if (targetIndex < 0 || targetIndex >= newItems.length) return;
-
-    const temp = newItems[index];
-    newItems[index] = newItems[targetIndex];
-    newItems[targetIndex] = temp;
-
-    setData(prev => ({ ...prev, items: newItems }));
+    const next = [...data.items];
+    const target = direction === 'up' ? index - 1 : index + 1;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    setData(prev => ({ ...prev, items: next }));
   };
 
-  const updateItem = (itemId: string, field: keyof BudgetItem, value: string | number) => {
-    setData({
-      ...data, items: data.items.map(item => {
-        if (item.id === itemId) return { ...item, [field]: value };
-        return item;
-      })
-    });
-  };
+  const updateItem = (itemId: string, field: keyof BudgetItem, value: string | number) =>
+    setData(prev => ({ ...prev, items: prev.items.map(item => (item.id === itemId ? { ...item, [field]: value } : item)) }));
 
   const handleGenerate = async () => {
-    if (data.items.length === 0) return alert("Adicione itens primeiro.");
+    if (data.items.length === 0) return showToast('Adicione materiais antes de gerar o PDF.', 'info');
     setIsGenerating(true);
     try {
       const pdfData: BudgetData = {
@@ -217,155 +141,120 @@ export default function MaterialListEditor() {
         validityDays: '',
         paymentTerms: '',
         items: data.items,
-        observations: ''
+        observations: '',
       };
       await generateMaterialListPDF(pdfData);
     } catch (error) {
       console.error(error);
-      alert("Erro ao gerar PDF.");
+      showToast('Não foi possível gerar o PDF.', 'error');
     } finally {
       setIsGenerating(false);
     }
   };
 
+  if (loading) return <EditorLoading title="Lista de materiais" />;
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#030712] text-slate-800 dark:text-slate-100 pb-28 touch-pan-y antialiased font-sans">
-      <div className="max-w-6xl mx-auto px-3 py-4 space-y-4">
-
-        <button onClick={() => navigate('/listas')} className="text-emerald-500 font-bold uppercase text-xs flex items-center gap-1 mb-2">
-          <ArrowLeft size={14} /> Voltar para Listas
-        </button>
-
-        <section className="glass-panel p-4 rounded-xl border-l-2 border-l-emerald-500">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-[10px] font-black text-emerald-500 uppercase tracking-widest flex items-center gap-2">
-              <Building2 size={12} /> Configuração da Lista
-            </h2>
-            <button
-              onClick={() => setIsAddingClient(!isAddingClient)}
-              className="text-[10px] font-bold text-amber-500 uppercase flex items-center gap-1 hover:opacity-80 transition-opacity"
-            >
-              {isAddingClient ? 'Cancelar' : <><Plus size={12} /> Novo Cliente</>}
-            </button>
+    <>
+      <TopBar title={data.id ? data.name || 'Lista de materiais' : 'Nova lista'} subtitle="Lista de materiais" back="/documentos?tipo=listas" />
+      <Page actionBar>
+        <Section title="Dados da lista">
+          <div className="space-y-4 md:grid md:grid-cols-2 md:gap-4 md:space-y-0">
+            <Field label="Nome da lista *">
+              <input
+                type="text"
+                placeholder="Ex.: Lista área externa"
+                value={data.name}
+                onChange={e => setData({ ...data, name: e.target.value })}
+                className={inputClass}
+              />
+            </Field>
+            <ClientPicker
+              value={data.client_id}
+              emptyLabel="Sem cliente"
+              onChange={c => setData(prev => ({ ...prev, client_id: c?.id || '', clientName: c?.name || '' }))}
+            />
           </div>
+        </Section>
 
-          {isAddingClient ? (
-            <div className="space-y-3 bg-amber-500/5 p-3 rounded-lg border border-amber-500/20 mb-3 animate-in fade-in slide-in-from-top-2">
-              <div className="space-y-1">
-                <label className="text-[8px] font-bold text-slate-600 dark:text-slate-400 uppercase">Nome Completo</label>
-                <input type="text" value={newClient.name} onChange={e => setNewClient({ ...newClient, name: e.target.value })} className="w-full glass-input rounded-lg px-3 py-2 text-sm" placeholder="Nome do Cliente" />
-              </div>
-              <button
-                onClick={handleQuickAddClient}
-                disabled={isLoading}
-                className="w-full py-2 bg-amber-500 text-black font-black text-[10px] uppercase rounded-lg hover:bg-amber-400 transition-colors"
-              >
-                Confirmar e Vincular
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-[8px] font-bold text-slate-600 dark:text-slate-500 uppercase">Nome da Lista</label>
-                <input type="text" placeholder="Ex: Lista Área Externa" value={data.name} onChange={e => setData({ ...data, name: e.target.value })} className="w-full glass-input rounded-lg px-3 py-2 text-sm" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[8px] font-bold text-slate-600 dark:text-slate-500 uppercase">Vincular a Cliente (Opcional)</label>
-                <select
-                  value={data.client_id}
-                  onChange={e => {
-                    const sel = clients.find(c => c.id === e.target.value);
-                    setData({ ...data, client_id: e.target.value, clientName: sel ? sel.name : '' });
-                  }}
-                  className="w-full glass-input rounded-lg px-3 py-2 text-sm"
-                >
-                  <option value="">-- Sem cliente --</option>
-                  {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </div>
-            </div>
-          )}
-        </section>
-
-        <section className="space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-[10px] font-black text-amber-500 uppercase tracking-[0.2em] flex items-center gap-2">
-              <Package size={12} /> Materiais Necessários
-            </h2>
-            <span className="text-[9px] text-slate-600 font-bold">{data.items.length} ITENS</span>
-          </div>
-
-          <div className="space-y-2">
+        <Section title="Materiais" subtitle={`${data.items.length} ${data.items.length === 1 ? 'item' : 'itens'}`}>
+          <div className="space-y-3">
+            {data.items.length === 0 && (
+              <EmptyState icon={<Package size={24} />} title="Nenhum material ainda" text="Toque no botão abaixo para adicionar." />
+            )}
             {data.items.map((item, idx) => (
-              <div key={item.id} className="glass-panel p-3 rounded-xl border border-slate-900/10 dark:border-white/5 bg-slate-100 dark:bg-slate-900/40">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[9px] font-black text-slate-600 uppercase">Material {idx + 1}</span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => moveItem(idx, 'up')}
-                      disabled={idx === 0}
-                      className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white disabled:opacity-30 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
-                      title="Mover para cima"
-                    >
-                      <ArrowUp size={14} />
-                    </button>
-                    <button
-                      onClick={() => moveItem(idx, 'down')}
-                      disabled={idx === data.items.length - 1}
-                      className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white disabled:opacity-30 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
-                      title="Mover para baixo"
-                    >
-                      <ArrowDown size={14} />
-                    </button>
-                    <button
-                      onClick={() => removeItem(item.id)}
-                      className="p-1 ml-1 text-red-500/50 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-colors"
-                      title="Excluir material"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+              <div key={item.id} className="bg-surface-2 rounded-2xl p-3">
+                <div className="flex items-center justify-between mb-2.5">
+                  <span className="text-sm font-semibold text-income">Material {idx + 1}</span>
+                  <div className="flex items-center gap-1.5">
+                    <RowButton label="Subir" onClick={() => moveItem(idx, 'up')} disabled={idx === 0}>
+                      <ArrowUp size={18} />
+                    </RowButton>
+                    <RowButton label="Descer" onClick={() => moveItem(idx, 'down')} disabled={idx === data.items.length - 1}>
+                      <ArrowDown size={18} />
+                    </RowButton>
+                    <RowButton label="Excluir material" danger onClick={() => removeItem(item.id)}>
+                      <Trash2 size={18} />
+                    </RowButton>
                   </div>
                 </div>
-                <input type="text" value={item.description} onChange={e => updateItem(item.id, 'description', e.target.value)} className="w-full bg-slate-200 dark:bg-black/40 rounded-lg p-2 text-sm mb-2" placeholder="Descrição do Material..." />
-
-                <div className="grid grid-cols-3 gap-2">
-                  <input type="number" placeholder="Qtd" value={item.quantity || ''} onChange={e => updateItem(item.id, 'quantity', e.target.value)} className="bg-slate-900/5 dark:bg-white/5 rounded-lg p-1.5 text-xs text-center font-bold" />
-
-                  <select value={item.unit} onChange={e => updateItem(item.id, 'unit', e.target.value)} className="bg-slate-200 dark:bg-black/40 rounded-lg p-1.5 text-xs text-slate-600 dark:text-slate-300">
-                    {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
-                  </select>
-
-                  <select value={item.category} onChange={e => updateItem(item.id, 'category', e.target.value)} className="bg-slate-200 dark:bg-black/40 rounded-lg p-1.5 text-xs text-slate-600 dark:text-slate-300">
-                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
+                <input
+                  type="text"
+                  value={item.description}
+                  onChange={e => updateItem(item.id, 'description', e.target.value)}
+                  className={`${inputCardClass}`}
+                  placeholder="Descrição do material"
+                  aria-label="Descrição do material"
+                />
+                <div className="grid grid-cols-2 sm:grid-cols-[110px_120px_1fr] gap-2 mt-2">
+                  <Field label="Qtd.">
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={item.quantity || ''}
+                      onChange={e => updateItem(item.id, 'quantity', e.target.value)}
+                      className={`${inputCardClass} text-center font-semibold px-2 num`}
+                    />
+                  </Field>
+                  <Field label="Unidade">
+                    <select value={item.unit} onChange={e => updateItem(item.id, 'unit', e.target.value)} className={`${inputCardClass} px-3`}>
+                      {UNITS.map(u => (
+                        <option key={u} value={u}>
+                          {u}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <div className="col-span-2 sm:col-span-1">
+                  <Field label="Categoria">
+                    <select value={item.category} onChange={e => updateItem(item.id, 'category', e.target.value)} className={`${inputCardClass} px-3`}>
+                      {CATEGORIES.map(c => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  </div>
                 </div>
               </div>
             ))}
-            <button onClick={addItem} className="w-full py-3 border border-dashed border-emerald-500/30 rounded-xl flex items-center justify-center gap-2 text-emerald-500 font-bold text-[10px] uppercase hover:bg-emerald-500/10 transition-colors">
-              <Plus size={14} /> Adicionar Material
-            </button>
+            <AddRowButton onClick={addItem}>
+              <Plus size={20} /> Adicionar material
+            </AddRowButton>
           </div>
-        </section>
+        </Section>
+      </Page>
 
-        <div className="p-1.5 bg-white/98 dark:bg-[#1a2b4b]/98 backdrop-blur-2xl border border-slate-900/15 dark:border-white/10 rounded-2xl shadow-2xl">
-          <div className="flex gap-2">
-            <button
-              onClick={handleSave}
-              disabled={isLoading}
-              className="flex-1 h-10 bg-emerald-600 hover:bg-emerald-500 text-slate-900 dark:text-white font-black text-[10px] uppercase rounded-xl flex items-center justify-center gap-2 transition-all active:scale-95"
-            >
-              {isLoading ? <RefreshCw className="animate-spin" size={12} /> : <Save size={12} />}
-              {data.id ? 'Atualizar Lista' : 'Salvar Lista'}
-            </button>
-            <button
-              onClick={handleGenerate}
-              className="w-14 h-10 bg-[#009ee3] hover:bg-blue-400 text-slate-900 dark:text-white rounded-xl flex items-center justify-center font-black uppercase transition-all active:scale-95"
-            >
-              {isGenerating ? <RefreshCw className="animate-spin" size={14} /> : <Download size={14} />}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+      <ActionBar>
+        <Button variant="outline" onClick={handleGenerate} disabled={isGenerating} className="flex-1">
+          {isGenerating ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />} Gerar PDF
+        </Button>
+        <Button onClick={handleSave} disabled={saving} className="flex-[1.4]">
+          {saving ? <Loader2 size={20} className="animate-spin" /> : <Save size={20} />} {data.id ? 'Salvar' : 'Salvar lista'}
+        </Button>
+      </ActionBar>
+    </>
   );
 }

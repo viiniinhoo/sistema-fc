@@ -58,6 +58,7 @@ export const saveProposal = async (
       payment_terms: data.paymentTerms || null,
       material_observations: data.materialObservations || null,
       observations: data.observations || null,
+      total_value: (data.investments || []).reduce((s, i) => s + (Number(i.amount) || 0), 0),
       user_id: userId || null,
       created_by: creatorName || null,
       updated_at: now
@@ -127,6 +128,8 @@ export const listProposals = async (): Promise<CommercialProposalData[]> => {
       paymentTerms: p.payment_terms || '',
       materialObservations: p.material_observations || '',
       observations: p.observations || '',
+      status: p.status || 'Pendente',
+      totalValue: Number(p.total_value || 0),
       created_at: p.created_at,
       created_by: p.created_by,
       services: [],
@@ -167,6 +170,8 @@ export const getProposalById = async (id: string): Promise<CommercialProposalDat
       paymentTerms: p.payment_terms || '',
       materialObservations: p.material_observations || '',
       observations: p.observations || '',
+      status: p.status || 'Pendente',
+      totalValue: Number(p.total_value || 0),
       created_at: p.created_at,
       created_by: p.created_by,
       services: (p.proposal_services || [])

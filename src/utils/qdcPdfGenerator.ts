@@ -3,7 +3,7 @@ import autoTable from 'jspdf-autotable';
 import type { QdcPanelData } from '../types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { supabase } from '../lib/supabase';
+import { getPdfResponsible } from '../lib/company';
 
 interface jsPDFWithAutoTable extends jsPDF {
   lastAutoTable: {
@@ -56,10 +56,7 @@ const drawHeader = async (doc: jsPDF, panelName: string, clientName?: string) =>
     doc.setFontSize(16);
     doc.text('LVC ELÉTRICA', textStart, textYLine1);
 
-    const { data } = await supabase.auth.getUser();
-    const user = data?.user;
-    const userName = user?.user_metadata?.name || 'Vinicius Cardoso';
-    const userPhone = user?.user_metadata?.phone || '21986757505';
+    const { name: userName, phone: userPhone } = await getPdfResponsible();
 
     const respText = userPhone ? `${userName} - ${userPhone}` : userName;
 

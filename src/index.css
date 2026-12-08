@@ -1,110 +1,179 @@
 @import "tailwindcss";
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* =====================================================================
+   SISTEMA DE DESIGN LVC ELÉTRICA (Fase 2)
+   Cores por papel. Claro em :root, escuro em .dark.
+   As telas usam SOMENTE estes nomes:
+     bg-app, bg-surface, bg-surface-2, text-ink, text-muted, border-line,
+     bg-primary, text-accent, bg-primary-soft,
+     bg-gold, text-gold, bg-gold-soft (destaque dourado da marca),
+     text-income/bg-income-soft, text-expense/bg-expense-soft,
+     text-warn/bg-warn-soft/border-warn-line,
+     bg-hero, border-hero-line, text-hero-muted (marinho da marca).
+   Marca: azul #009ee3, marinho #1a2b4b, dourado #fab022 (cores da logo).
+   ===================================================================== */
+
+:root {
+  --c-bg: #f3f6fa;
+  --c-surface: #ffffff;
+  --c-surface-2: #eaeff6;
+  --c-text: #0f1a2e;
+  --c-muted: #5f6b84;
+  --c-border: #dfe5ee;
+  --c-primary: #009ee3;
+  --c-primary-hover: #0088c4;
+  --c-accent: #0077b0;
+  --c-primary-soft: #e3f4fc;
+  --c-gold: #fab022;
+  --c-gold-ink: #8a5a00;
+  --c-gold-soft: #fff5dd;
+  --c-income: #047857;
+  --c-income-soft: #e2f6ee;
+  --c-expense: #dc2626;
+  --c-expense-soft: #fdecec;
+  --c-warn: #b45309;
+  --c-warn-soft: #fff8eb;
+  --c-warn-line: #fcd9a4;
+  --c-hero: #1a2b4b;
+  --c-hero-line: #1a2b4b;
+  --c-hero-muted: #aebcd6;
+  --c-overlay: rgb(10 17 32 / 0.5);
+  color-scheme: light;
+}
+
+.dark {
+  --c-bg: #0a1120;
+  --c-surface: #121c30;
+  --c-surface-2: #1a2640;
+  --c-text: #f1f5fb;
+  --c-muted: #93a0ba;
+  --c-border: #24314d;
+  --c-primary: #009ee3;
+  --c-primary-hover: #1fb0f0;
+  --c-accent: #45bff2;
+  --c-primary-soft: #0c2c45;
+  --c-gold: #fab022;
+  --c-gold-ink: #fbc458;
+  --c-gold-soft: #2e2410;
+  --c-income: #34d399;
+  --c-income-soft: #0f2e24;
+  --c-expense: #f87171;
+  --c-expense-soft: #3a1b20;
+  --c-warn: #fbbf24;
+  --c-warn-soft: #2a2110;
+  --c-warn-line: #4a3a17;
+  --c-hero: #1a2b4b;
+  --c-hero-line: #2a4170;
+  --c-hero-muted: #a3b2cf;
+  --c-overlay: rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-app: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-ink: var(--c-text);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-border);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-accent: var(--c-accent);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-gold: var(--c-gold);
+  --color-gold-ink: var(--c-gold-ink);
+  --color-gold-soft: var(--c-gold-soft);
+  --color-income: var(--c-income);
+  --color-income-soft: var(--c-income-soft);
+  --color-expense: var(--c-expense);
+  --color-expense-soft: var(--c-expense-soft);
+  --color-warn: var(--c-warn);
+  --color-warn-soft: var(--c-warn-soft);
+  --color-warn-line: var(--c-warn-line);
+  --color-hero: var(--c-hero);
+  --color-hero-line: var(--c-hero-line);
+  --color-hero-muted: var(--c-hero-muted);
+  --color-overlay: var(--c-overlay);
+}
+
 @theme {
-  --color-brand-primary: oklch(0.72 0.15 230);
-  --color-brand-accent: oklch(0.78 0.16 85);
-  --color-brand-bg: #030712;
-  --color-brand-surface: #111827;
-  
-  --font-heading: "Montserrat", sans-serif;
-  --font-body: "Open Sans", sans-serif;
+  --font-sans: "Open Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Montserrat", "Open Sans", system-ui, sans-serif;
 
-  --animate-pulse-slow: pulse 8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  /* Escala de texto fixa: 11 · 13 · 15 · 17 · 22 · 28 · 40 px */
+  --text-xs: 0.6875rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.125rem;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 2.75rem;
 }
 
-@layer base {
-  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap');
-
-  body {
-    font-family: var(--font-body);
-    background-color: #f8fafc;
-    color: #0f172a;
-    background-image: 
-      radial-gradient(at 0% 0%, rgba(0, 114, 206, 0.05) 0px, transparent 50%), 
-      radial-gradient(at 100% 0%, rgba(234, 179, 8, 0.05) 0px, transparent 50%);
-    background-attachment: fixed;
-  }
-
-  :is(.dark) body {
-    background-color: var(--color-brand-bg);
-    color: #f1f5f9;
-  }
-
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-heading);
-  }
+html,
+body,
+#root {
+  min-height: 100dvh;
+  background-color: var(--c-bg);
+  color: var(--c-text);
 }
 
-@layer utilities {
-  .glass-panel {
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-  }
-
-  :is(.dark) .glass-panel {
-    background: rgba(17, 24, 39, 0.7);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.5);
-  }
-
-  .glass-input {
-    background: rgba(255, 255, 255, 0.5);
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    color: #0f172a;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  :is(.dark) .glass-input {
-    background: rgba(10, 15, 30, 0.5);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    color: #f8fafc;
-  }
-
-  .glass-input:focus {
-    background: rgba(255, 255, 255, 0.8);
-    border-color: var(--color-brand-primary);
-    box-shadow: 0 0 15px -5px rgba(0, 114, 206, 0.4);
-    outline: none;
-  }
-
-  :is(.dark) .glass-input:focus {
-    background: rgba(10, 15, 30, 0.8);
-  }
-
-  .text-gradient-gold {
-    background: linear-gradient(135deg, #f59e0b, #fbbf24);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .border-glow-blue {
-    box-shadow: 0 0 20px -5px rgba(0, 157, 224, 0.5);
-  }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
-/* Custom Scrollbar Styling */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 158, 227, 0.6);
-}
-:is(.dark) ::-webkit-scrollbar-thumb {
-  background: rgba(51, 65, 85, 0.6);
-}
-:is(.dark) ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 158, 227, 0.8);
+#root {
+  display: flex;
+  flex-direction: column;
 }
 
+h1, h2, h3 {
+  font-family: var(--font-heading);
+}
+
+/* Números alinhados em todo valor monetário */
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Linhas de chips com rolagem lateral sem barra visível */
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* Campos numéricos sem setas */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+/* Animações curtas */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes slide-down { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@utility anim-fade { animation: fade-in 0.2s ease-out both; }
+@utility anim-sheet { animation: sheet-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@utility anim-pop { animation: pop-in 0.2s ease-out both; }
+@utility anim-down { animation: slide-down 0.2s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 1ms !important; }
+}

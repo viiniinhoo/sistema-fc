@@ -68,6 +68,8 @@ export interface CommercialProposalData {
   observations?: string;
   services: ProposalService[];
   investments?: InvestmentItem[];
+  status?: string;
+  totalValue?: number;
   created_at?: string;
   created_by?: string;
 }

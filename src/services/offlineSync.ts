@@ -40,9 +40,18 @@ export const syncOfflineData = async () => {
         if (error) throw error;
       }
       if (action.type === 'CREATE_BUDGET' || action.type === 'UPDATE_BUDGET') {
-        // We handle budget saving logic
-        const { error } = await supabase.from('budgets').upsert(action.payload);
+        // Orçamento salvo sem internet: grava o cabeçalho e, se vierem, os itens
+        const { items, ...header } = action.payload || {};
+        const { error } = await supabase.from('budgets').upsert(header);
         if (error) throw error;
+        if (Array.isArray(items)) {
+          const { error: delError } = await supabase.from('budget_items').delete().eq('budget_id', header.id);
+          if (delError) throw delError;
+          if (items.length > 0) {
+            const { error: itemsError } = await supabase.from('budget_items').insert(items);
+            if (itemsError) throw itemsError;
+          }
+        }
       }
       // Remove from queue if successful
       newQueue.shift();

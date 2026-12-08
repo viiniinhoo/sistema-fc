@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import { getCompanySettings } from '../lib/company';
 import type { CommercialProposalData } from '../types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -409,8 +410,10 @@ export async function generateProposalPDF(data: CommercialProposalData): Promise
   await checkPageBreak(24);
   addSectionTitle('CONDIÇÕES DE PAGAMENTO', '4');
 
+  const company = await getCompanySettings();
   const ptText =
     data.paymentTerms ||
+    company?.pdf_payment_terms ||
     'As condições de pagamento, parcelamento, prazos e forma de acerto financeiro serão acordados e formalizados diretamente entre as partes envolvidas (Contratante e Prestador de Serviço) conforme o alinhamento das etapas da execução dos serviços.';
 
   if (ptText) {
